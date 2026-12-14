@@ -1,6 +1,6 @@
 # Steam escrow on Sapphire testnet
 
-[New lease and strict TDX result](../README.md) · [Review the escrow](../../README.md)
+[Cross-node comparison](../testnet-policy.md) · [Earlier rental](../README.md) · [Review the escrow](../../README.md)
 
 Two runs used a real pending Steam request and separate test contracts. The [second run](#restart-with-a-funded-order) tested recovery with 1 fUSDC in escrow. Both runs ended in a cooperative refund. The item stayed with the seller.
 
@@ -113,7 +113,7 @@ uv run --no-project script/check-oasis.py --network mainnet --providers
 uv run --no-project script/check-oasis.py --network testnet --providers
 ~~~
 
-The [scheduler check](../../script/check-oasis.py) compares registered replicas under the pinned scheduler with the nodes advertised by each provider. A missing sample or a different scheduler gives an unknown result. A provider enters the shortlist only when it lists nodes and every listed node has a matching strict result. Exit code 2 means the completed screen found no such provider. A command or verification error also stops the check. Confirm the actual machine, workload measurements, signing key, certificate and provider binding again after deployment.
+The [scheduler check](../../script/check-oasis.py) compares registered replicas under the pinned scheduler with the nodes advertised by each provider. A missing sample or a different scheduler gives an unknown result. A provider enters the shortlist only when it lists nodes and every listed node passes the selected policy. Strict is the default. The [testnet comparison](../testnet-policy.md) covers the explicit opt-in. Exit code 2 means the completed screen found no such provider. A command or verification error also stops the check. Confirm the actual machine, workload measurements, signing key, certificate and provider binding again after deployment.
 
 On 14 December 2026 the mainnet sample had three rejected nodes and two without matching evidence. Testnet had two rejected nodes and four without matching evidence. All five sampled nodes reported an up-to-date TCB and no advisories. Each reported all three flags below. Scheduler evidence can change and does not establish the configuration of every rental.
 
@@ -146,12 +146,12 @@ uv run --no-project script/check-tdx.py --host-quote provider.bin --challenge "$
 
 The [quote check](../../script/check-tdx.py) rejects an unmatched challenge and exits with code 2 on a verified platform that fails policy. A matching nonce only proves that the quote incorporated the challenge. The tool has no record of earlier challenges and cannot identify a particular rented machine or workload from this probe. ROFL uses its own runtime key binding, so its registrations go through the separate Oasis check.
 
-A live testnet probe and both sides of a live restart must pass strict policy. The historical exception is confined to the archive replay. A successful replay means the archive is consistent. Read the strict results separately. No command here authorises payment.
+Live checks require strict policy by default. The [Sapphire testnet policy](../testnet-policy.md) requires a fresh appraisal of both registrations during a handover. Historical diagnostics are confined to replay. A successful replay establishes archive consistency. Read both policy results separately. No command here authorises payment.
 
 ## What remains open
 
 - The registration links the verifier key to measured software. The evidence archive contains the measurements and binary digest. It does not independently prove a reproducible Rust binary build or expose the private Steam transcripts.
-- Intel reported an up-to-date TCB. Strict policy rejected dynamic platform configuration, cached keys and SMT. The earlier diagnostic profile accepted those settings. The latest live client requires the strict policy. The Solidity adapter trusts the signer chosen at deployment and performs no on-chain DCAP verification.
+- Intel reported an up-to-date TCB. Strict policy rejected dynamic platform configuration, cached keys and SMT. The earlier diagnostic profile accepted those settings. The live client defaults to strict policy. Testnet operators can explicitly request a separate appraisal. The Solidity adapter trusts the signer chosen at deployment and performs no on-chain DCAP verification.
 - The first deployment needed a retry when the second proof timed out. The [second deployment](../evidence/2026-12-14-restart/before/compose.yaml) used longer connection timeouts. Its initial pair and both later reads completed.
 - The first verifier could only sign the pending pair. The second used the [new settlement ABI](../../src/SteamTradeEscrow.sol) and recovered a pending deposit. A funded trade through the protection window still needs a live test. Without final evidence or both signatures, a deposit can remain locked indefinitely.
 

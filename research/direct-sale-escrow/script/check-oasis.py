@@ -13,6 +13,7 @@ import re
 import runpy
 import subprocess
 import time
+from datetime import datetime
 from pathlib import Path
 
 import cbor2
@@ -45,6 +46,8 @@ tdx = runpy.run_path(str(Path(__file__).with_name("check-tdx.py")))
 verify_dcap = tdx["verify_dcap"]
 blocking_pck_flags = tdx["blocking_pck_flags"]
 strict_platform = tdx["strict_platform"]
+testnet_platform = tdx["testnet_platform"]
+TESTNET_POLICY = tdx["TESTNET_POLICY"]
 
 
 def oasis(network: str, *args: str) -> str:
@@ -109,7 +112,13 @@ def check_provider_label(body: dict, provider: str, machine: str) -> None:
         raise ValueError("Unexpected provider or machine in signed label")
 
 
-def check_quote(ect: dict, allowed: list[str], *, testnet_probe: bool = False) -> dict:
+def check_quote(
+    ect: dict,
+    allowed: list[str],
+    *,
+    testnet_probe: bool = False,
+    testnet_policy: bool = False,
+) -> dict:
     node = ect["node_endorsement"]
     node_id = base64.b64decode(node["public_key"], validate=True)
     capability = ect["capability_tee"]
@@ -127,7 +136,11 @@ def check_quote(ect: dict, allowed: list[str], *, testnet_probe: bool = False) -
     )
     attestation = cbor2.loads(cap["attestation"])
     td, result = asyncio.run(
-        verify_dcap(attestation["quote"]["pcs"]["quote"], explain_testnet=testnet_probe)
+        verify_dcap(
+            attestation["quote"]["pcs"]["quote"],
+            explain_testnet=testnet_probe,
+            testnet_policy=testnet_policy,
+        )
     )
     # oasis-core/go/common/node/sgx.go, HashRAK. The remaining bytes are not our nonce.
     report_data = bytes.fromhex(td["report_data"])
@@ -154,6 +167,17 @@ def check_quote(ect: dict, allowed: list[str], *, testnet_probe: bool = False) -
         signedHeight=attestation["height"],
         runtimeSignatureVerified=True,
     )
+
+
+def testnet_proxy_domain(replicas: list[dict], node_id: str) -> str:
+    """Routing hint only. The signed DER hash authenticates the connection."""
+    (scheduler,) = (row for row in replicas if row["node_id"] == node_id)
+    domain = (scheduler.get("metadata") or {}).get("net.oasis.proxy.domain")
+    if not isinstance(domain, str) or not re.fullmatch(
+        r"opf-testnet-rofl-[0-9]+\.rofl\.app", domain
+    ):
+        raise ValueError("Missing or unexpected OPF testnet proxy")
+    return domain
 
 
 def current_build(replicas: list[dict], probe: dict, node_id: str) -> dict:
@@ -200,7 +224,9 @@ def replay_probe(receipt: Path) -> dict:
     return verify_archive(receipt.parent, probe, record)
 
 
-def verify_archive(directory: Path, probe: dict, record: dict) -> dict:
+def verify_archive(
+    directory: Path, probe: dict, record: dict, *, testnet_policy: bool = False
+) -> dict:
     body = record["body"]
     if (
         body["app"] != probe["appId"]
@@ -223,7 +249,12 @@ def verify_archive(directory: Path, probe: dict, record: dict) -> dict:
             details["testnetVerifier"] = verifier_identity(record, raw)
         else:
             details["publicSteam"] = check_clock(probe, record, raw)
-    result = check_quote(body["ect"], probe["expectedEnclaves"], testnet_probe=True)
+    result = check_quote(
+        body["ect"],
+        probe["expectedEnclaves"],
+        testnet_probe=not testnet_policy,
+        testnet_policy=testnet_policy,
+    )
     if (
         result["sha256"]
         != hashlib.sha256((directory / "runtime-quote.bin").read_bytes()).hexdigest()
@@ -258,6 +289,11 @@ def restarted_build(
     """Exclude at most one exact, already verified pre-restart registration."""
     if previous["app"] != probe["appId"] or previous["node_id"] != node_id:
         raise ValueError("Previous boot was on another application or node")
+    return successor(replicas, probe, node_id, previous)
+
+
+def successor(replicas: list[dict], probe: dict, node_id: str, previous: dict) -> dict:
+    """Exclude only a fully matched, independently verified predecessor."""
     remaining = list(replicas)
     if previous in remaining:
         remaining.remove(previous)
@@ -276,24 +312,49 @@ def restarted_build(
     return current
 
 
-def previous_registration(receipt: Path, probe: dict) -> tuple[dict, dict, dict]:
+def previous_registration(
+    receipt: Path, probe: dict, *, testnet_policy: bool = False
+) -> tuple[dict, dict, dict]:
     pins = json.loads((receipt.parent / "probe.json").read_text())
     record = json.loads(receipt.read_text())
     if pins != dict(probe, registrationTx=record["hash"]):
         raise ValueError("Previous boot was for another pinned deployment")
-    checked = verify_archive(receipt.parent, pins, record)
+    checked = verify_archive(
+        receipt.parent, pins, record, testnet_policy=testnet_policy
+    )
     return registered_replica(record["body"]), checked, record
 
 
-def check_boot_progress(earlier: dict, current: dict, *, archive: bool = False) -> None:
+def accepted_boots(earlier: dict, current: dict, *, testnet_policy: bool) -> bool:
     if current["signedHeight"] <= earlier["signedHeight"]:
         raise ValueError("Expected a later signed attestation height")
-    for boot in (earlier, current):
-        if archive:
-            if boot["testnetDiagnostics"]["matchesTestnetProfile"] is not True:
-                raise ValueError("Unexpected historical testnet platform")
-        elif not strict_platform(boot):
-            raise ValueError("Both live boots must pass strict platform checks")
+    accept = testnet_platform if testnet_policy else strict_platform
+    return accept(earlier) and accept(current)
+
+
+def check_boot_progress(
+    earlier: dict, current: dict, *, archive: bool = False, testnet_policy: bool = False
+) -> None:
+    if archive and testnet_policy:
+        raise ValueError("Archive diagnostics cannot select a live policy")
+    passed = accepted_boots(earlier, current, testnet_policy=testnet_policy)
+    if archive:
+        if any(
+            boot["testnetDiagnostics"]["matchesTestnetProfile"] is not True
+            for boot in (earlier, current)
+        ):
+            raise ValueError("Unexpected historical testnet platform")
+    elif not passed:
+        name = TESTNET_POLICY if testnet_policy else "strict"
+        raise ValueError(f"Both live boots must pass {name} platform checks")
+
+
+def testnet_nexus(path: str) -> dict:
+    host = PROVIDERS["testnet"][2]
+    url = f"https://{host}/v1/sapphire/{path}"
+    return json.loads(
+        subprocess.check_output(["curl", "-qfsS", "--max-time", "20", url])
+    )
 
 
 def indexed_round(record: dict, method: str, *, machine: str | None = None) -> int:
@@ -301,10 +362,7 @@ def indexed_round(record: dict, method: str, *, machine: str | None = None) -> i
     digest = record["hash"]
     if not re.fullmatch("[0-9a-f]{64}", digest):
         raise ValueError("Invalid transaction hash")
-    host = PROVIDERS["testnet"][2]
-    url = f"https://{host}/v1/sapphire/transactions/{digest}"
-    raw = subprocess.check_output(["curl", "-qfsS", "--max-time", "20", url])
-    (tx,) = json.loads(raw)["transactions"]
+    (tx,) = testnet_nexus(f"transactions/{digest}")["transactions"]
     if (
         tx["method"] != method
         or tx["success"] is not True
@@ -318,11 +376,12 @@ def indexed_round(record: dict, method: str, *, machine: str | None = None) -> i
     return tx["round"]
 
 
-def check_new_lease(
-    previous: dict, old_body: dict, pins: dict, body: dict, certificate: bytes
-) -> None:
-    """Compare two independently verified registrations. No live authorisation."""
-    changed = {"machineId", "deploymentTx", "registrationTx"}
+def same_build_new_rental(previous: dict, pins: dict) -> None:
+    changed = {"machineId", "deploymentTx"}
+    if "registrationTx" in pins:
+        changed.add("registrationTx")
+    else:
+        previous = {k: v for k, v in previous.items() if k != "registrationTx"}
     if (
         previous.get("kind") != "pending-pair"
         or any(previous[k] == pins[k] for k in changed)
@@ -330,6 +389,96 @@ def check_new_lease(
         or any(previous[k] != pins[k] for k in previous.keys() - changed)
     ):
         raise ValueError("Expected a new rental and registration of the same build")
+
+
+def prior_rental(machine_id: str, registration_round: int) -> dict:
+    """The market can delete a machine while its final registration is listed."""
+    provider = PROVIDERS["testnet"][0]
+    if not re.fullmatch("[0-9a-f]{16}", machine_id):
+        raise ValueError("Invalid predecessor machine ID")
+    machine = testnet_nexus(f"roflmarket_providers/{provider}/instances/{machine_id}")
+    if machine["removed"] is False:
+        return json.loads(
+            oasis("testnet", "rofl", "machine", "show", f"{provider}:{machine_id}")
+        )["machine"]
+    if machine["removed"] is not True:
+        raise ValueError("Unknown previous rental state")
+    # Search recent removals only. Missing or ambiguous evidence stops the handover.
+    target = bytes.fromhex(machine_id)
+    rows = testnet_nexus("events?type=roflmarket.instance_removed&limit=100")["events"]
+    (event,) = (
+        row
+        for row in rows
+        if row["type"] == "roflmarket.instance_removed"
+        and row["body"] == {"id": list(target), "provider": provider}
+    )
+    removed = event["round"]
+    paid_until = datetime.fromisoformat(machine["paid_until"])
+    timestamp = datetime.fromisoformat(event["timestamp"])
+    if (
+        type(removed) is not int
+        or removed <= registration_round
+        or paid_until.tzinfo is None
+        or timestamp.tzinfo is None
+        or paid_until > timestamp
+        or not re.fullmatch("[0-9a-f]{64}", event["tx_hash"])
+    ):
+        raise ValueError("Invalid previous lease removal chronology")
+    block = json.loads(
+        oasis("testnet", "paratime", "show", "events", "--round", str(removed))
+    )
+    # Oasis SDK roflmarket.InstanceRemovedEventCode.
+    removal_code = 8
+    found = []
+    for row in block:
+        if (
+            row["module"] != "roflmarket"
+            or row["code"] != removal_code
+            or row["tx_hash"] != event["tx_hash"]
+        ):
+            continue
+        for body in cbor2.loads(base64.b64decode(row["data"], validate=True)):
+            address = bech32_encode("oasis", convertbits(body["provider"], 8, 5))
+            if address == provider and body["id"] == target:
+                found.append(body)
+    if len(found) != 1:
+        raise ValueError("Missing or ambiguous runtime removal for previous lease")
+    return dict(machine, paid_until=paid_until.timestamp(), removalRound=removed)
+
+
+def replacement_lease(
+    replicas: list[dict],
+    pins: dict,
+    node_id: str,
+    prior_pins: dict,
+    prior: dict,
+    machine: dict,
+    paid_from: int,
+) -> dict:
+    """A lease may end before its last ROFL registration disappears."""
+    same_build_new_rental(prior_pins, pins)
+    if (
+        machine["id"] != prior_pins["machineId"]
+        or machine["provider"] != PROVIDERS["testnet"][0]
+        or machine["admin"] != prior_pins["admin"]
+        or machine["node_id"] != prior["node_id"]
+        or machine["deployment"]["app_id"] != pins["appId"]
+        or machine["deployment"]["manifest_hash"] != pins["manifestHash"]
+        or prior["app"] != pins["appId"]
+        or not 0 < machine["paid_until"] <= paid_from <= time.time()
+        or len(replicas) != 1 + int(prior in replicas)
+    ):
+        raise ValueError("Previous registration must match the expired testnet rental")
+    return successor(replicas, pins, node_id, prior)
+
+
+def check_new_lease(
+    previous: dict, old_body: dict, pins: dict, body: dict, certificate: bytes
+) -> None:
+    """Compare two independently verified registrations. No live authorisation."""
+    if "registrationTx" not in pins:
+        raise ValueError("Missing archived registration hash")
+    same_build_new_rental(previous, pins)
     before, after = registered_replica(old_body), registered_replica(body)
     if (
         before["app"] != previous["appId"]
@@ -350,8 +499,10 @@ def check_new_lease(
 
 def replay_lease(directory: Path) -> dict:
     """Compare the signed registrations from two leases of the same application."""
-    previous = directory.parent / "2026-12-14-restart"
-    first = previous / "after"
+    first = directory / "previous"
+    if not first.is_dir():
+        # The original cold-boot archive shares the preceding restart receipt.
+        first = directory.parent / "2026-12-14-restart" / "after"
     old = json.loads((first / "probe.json").read_text())
     prior = json.loads((first / "registration.json").read_text())
     pins = json.loads((directory / "probe.json").read_text())
@@ -359,8 +510,8 @@ def replay_lease(directory: Path) -> dict:
     record = json.loads((directory / "registration.json").read_text())
     if deploy["hash"] != pins["deploymentTx"]:
         raise ValueError("Wrong rental transaction")
-    earlier = verify_archive(first, old, prior)
-    current = verify_archive(directory, pins, record)
+    earlier = verify_archive(first, old, prior, testnet_policy=True)
+    current = verify_archive(directory, pins, record, testnet_policy=True)
     check_new_lease(
         old,
         prior["body"],
@@ -387,6 +538,8 @@ def replay_lease(directory: Path) -> dict:
         "registeredSigner": current["testnetVerifier"]["verifier"],
         "newCertificateAndRuntimeKeys": True,
         "certificateSha256": current["testnetVerifier"]["cert"],
+        "testnetPolicy": TESTNET_POLICY,
+        "testnetPoliciesPassed": [testnet_platform(earlier), testnet_platform(current)],
         "strictPoliciesPassed": [strict_platform(earlier), strict_platform(current)],
         "blockingPckFlags": [blocking_pck_flags(earlier), blocking_pck_flags(current)],
         "pck": current["pck"],
@@ -440,10 +593,32 @@ def replay_restart(directory: Path) -> dict:
 
 
 def main(
-    network: str, probe_file: Path | None = None, previous_boot: Path | None = None
+    network: str,
+    probe_file: Path | None = None,
+    previous_boot: Path | None = None,
+    *,
+    testnet_policy: bool = False,
+    previous_lease: Path | None = None,
 ) -> dict:
     provider_id, scheduler_id, host = PROVIDERS[network]
     probe = json.loads(probe_file.read_text()) if probe_file is not None else None
+    if previous_lease and (
+        network != "testnet"
+        or previous_boot
+        or not probe
+        or probe.get("kind") != "pending-pair"
+    ):
+        raise ValueError("Previous lease requires a separate testnet trade probe")
+    if testnet_policy and (
+        network != "testnet"
+        or (
+            probe_file is not None
+            and (not probe or probe.get("kind") != "pending-pair")
+        )
+    ):
+        raise ValueError(
+            "Custom policy requires the Sapphire testnet scheduler or trade verifier"
+        )
     if previous_boot and (not probe or probe.get("kind") != "pending-pair"):
         raise ValueError("Previous boot requires a pending-pair testnet probe")
     app_id = scheduler_id if probe is None else probe["appId"]
@@ -486,9 +661,29 @@ def main(
         ):
             raise ValueError("Unexpected or expired Sapphire testnet machine")
     replicas = state.get("replicas") or []
+    earlier = None
     if probe is not None:
-        if previous_boot:
-            previous, earlier, _ = previous_registration(previous_boot, probe)
+        if previous_lease:
+            old_dir = previous_lease.parent
+            old = json.loads((old_dir / "probe.json").read_text())
+            prior = json.loads(previous_lease.read_text())
+            earlier = verify_archive(old_dir, old, prior, testnet_policy=testnet_policy)
+            prior_machine = prior_rental(
+                old["machineId"], indexed_round(prior, "rofl.Register")
+            )
+            selected = replacement_lease(
+                replicas,
+                probe,
+                machine["node_id"],
+                old,
+                registered_replica(prior["body"]),
+                prior_machine,
+                machine["paid_from"],
+            )
+        elif previous_boot:
+            previous, earlier, _ = previous_registration(
+                previous_boot, probe, testnet_policy=testnet_policy
+            )
             selected = restarted_build(replicas, probe, machine["node_id"], previous)
         else:
             selected = current_build(replicas, probe, machine["node_id"])
@@ -535,7 +730,7 @@ def main(
             ) != current["metadata"].get(CLOCK):
                 continue
             check_provider_label(body, provider_id, probe["machineId"])
-        checked = check_quote(body["ect"], allowed)
+        checked = check_quote(body["ect"], allowed, testnet_policy=testnet_policy)
         receipt = {k: tx[k] for k in ("round", "index", "hash", "timestamp")}
         if probe is not None and (
             CLOCK in body["metadata"] or "clockChallenge" in probe
@@ -545,13 +740,27 @@ def main(
         if probe is not None and probe.get("kind") == "pending-pair":
             if registered_replica(body) != current:
                 raise ValueError("Unmatched verifier registration")
-            if previous_boot:
-                check_boot_progress(earlier, checked)
             verify_deployment(probe_file.parent, probe, provider_id)
             raw = fetch_signed_registration(tx["round"], tx["index"])
             record = dict(receipt, body=body)
             checked["testnetVerifier"] = verifier_identity(record, raw)
             checked["leaseEndsAt"] = machine["paid_until"]
+            scheduler = json.loads(oasis(network, "rofl", "show", scheduler_id))
+            if scheduler["app"]["id"] != scheduler_id:
+                raise ValueError("Unexpected proxy scheduler")
+            checked["proxyDomain"] = testnet_proxy_domain(
+                scheduler["replicas"], machine["node_id"]
+            )
+            if previous_lease:
+                checked["expiredLease"] = {
+                    "machineId": old["machineId"],
+                    "registration": prior["hash"],
+                    "paidUntil": prior_machine["paid_until"],
+                    "removalRound": prior_machine.get("removalRound"),
+                    "replacedAt": machine["paid_from"],
+                    "sameProviderNode": prior_machine["node_id"] == machine["node_id"],
+                    "sameRegisteredSigner": True,
+                }
         checks.append(
             dict(
                 receipt,
@@ -574,6 +783,12 @@ def main(
         raise ValueError(
             "Could not match all current registrations. Retry after Nexus syncs."
         )
+    acceptable = testnet_platform if testnet_policy else strict_platform
+    if earlier is not None:
+        (latest,) = checks
+        passed = accepted_boots(earlier, latest, testnet_policy=testnet_policy)
+    else:
+        passed = all(acceptable(c) for c in checks)
     return {
         "network": f"Sapphire {network}",
         "provider": provider_id,
@@ -587,15 +802,31 @@ def main(
         "replicasOutsideListing": unlisted,
         "providerNodeSetMatches": not (missing or unlisted) if probe is None else None,
         "checks": checks,
-        "allStrictPoliciesPassed": all(strict_platform(c) for c in checks),
+        "platformPolicy": TESTNET_POLICY if testnet_policy else "strict",
+        "previousRegistrationPassed": acceptable(earlier)
+        if earlier is not None
+        else None,
+        "allStrictPoliciesPassed": all(strict_platform(c) for c in checks)
+        and (earlier is None or strict_platform(earlier)),
+        "selectedPolicyPassed": passed,
         "freshClientChallenge": False,
         "escrowWorkloadVerified": False,
         "authorizesEscrowPayment": False,
     }
 
 
-def provider_screen(report: dict, providers: list[dict]) -> dict:
+def provider_screen(
+    report: dict, providers: list[dict], *, testnet_policy: bool = False
+) -> dict:
     """Match checked scheduler replicas to advertised nodes, without renting."""
+    if testnet_policy and (
+        report["network"] != "Sapphire testnet"
+        or report["scheduler"] != PROVIDERS["testnet"][1]
+    ):
+        raise ValueError(
+            "Custom platform policy requires the Sapphire testnet scheduler"
+        )
+    acceptable = testnet_platform if testnet_policy else strict_platform
     observed = {c["node"]: c for c in report["checks"]}
     if len(observed) != len(report["checks"]):
         raise ValueError("Duplicate scheduler node")
@@ -611,10 +842,19 @@ def provider_screen(report: dict, providers: list[dict]) -> dict:
             if check is None:
                 nodes.append({"node": node, "result": "unknown"})
                 continue
+            passed = acceptable(check)
+            appraisal = check.get("testnetPolicy")
+            reason = check.get("strictPolicyRejection")
+            if testnet_policy:
+                reason = (
+                    appraisal.get("rejection")
+                    if isinstance(appraisal, dict)
+                    else "Missing testnet appraisal"
+                )
             nodes.append(
                 {
                     "node": node,
-                    "result": "pass" if strict_platform(check) else "rejected",
+                    "result": "pass" if passed else "rejected",
                     "transaction": check["hash"],
                     "verifiedAt": check["verifiedAt"],
                     "quoteSha256": check["sha256"],
@@ -622,7 +862,18 @@ def provider_screen(report: dict, providers: list[dict]) -> dict:
                     "advisories": check.get("advisories"),
                     "pck": check.get("pck"),
                     "blockingPckFlags": blocking_pck_flags(check),
-                    "rejection": check.get("strictPolicyRejection"),
+                    "rejection": None
+                    if passed
+                    else reason
+                    or "Incomplete evidence or unacceptable platform status",
+                    **(
+                        {
+                            "testnetPolicy": appraisal,
+                            "strictPolicyRejection": check.get("strictPolicyRejection"),
+                        }
+                        if testnet_policy
+                        else {}
+                    ),
                 }
             )
         if nodes and all(n["result"] == "pass" for n in nodes):
@@ -630,6 +881,7 @@ def provider_screen(report: dict, providers: list[dict]) -> dict:
         rows.append({"provider": provider["address"], "nodes": nodes})
     return {
         "network": report["network"],
+        "platformPolicy": TESTNET_POLICY if testnet_policy else "strict",
         "scheduler": report["scheduler"],
         "source": report["source"],
         "scope": "Scheduler screening only. Reverify the rented workload and signer.",
@@ -643,6 +895,11 @@ def provider_screen(report: dict, providers: list[dict]) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--network", choices=PROVIDERS, default="testnet")
+    parser.add_argument(
+        "--testnet-policy",
+        action="store_true",
+        help="Apply the Sapphire test-token policy to a live testnet provider screen or trade probe",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--providers",
@@ -659,10 +916,24 @@ if __name__ == "__main__":
     mode.add_argument(
         "--replay-lease", type=Path, help="Testnet cold boot archive directory"
     )
-    parser.add_argument(
+    earlier = parser.add_mutually_exclusive_group()
+    earlier.add_argument(
+        "--previous-lease",
+        type=Path,
+        help="Last signed registration.json of an expired trade verifier rental",
+    )
+    earlier.add_argument(
         "--previous-boot", type=Path, help="Verified pre-restart registration.json"
     )
     args = parser.parse_args()
+    if args.previous_lease and not args.probe:
+        parser.error("--previous-lease requires --probe")
+    if args.testnet_policy and (
+        args.network != "testnet" or not (args.providers or args.probe)
+    ):
+        parser.error(
+            "--testnet-policy requires Sapphire testnet with --providers or --probe"
+        )
     if args.previous_boot and not args.probe:
         parser.error("--previous-boot requires --probe")
     if (
@@ -676,14 +947,20 @@ if __name__ == "__main__":
     elif args.replay:
         result = replay_probe(args.replay)
     else:
-        result = main(args.network, args.probe, args.previous_boot)
+        result = main(
+            args.network,
+            args.probe,
+            args.previous_boot,
+            testnet_policy=args.testnet_policy,
+            previous_lease=args.previous_lease,
+        )
     rejected = False
     if args.providers:
         listings = json.loads(oasis(args.network, "rofl", "provider", "list"))
-        result = provider_screen(result, listings)
+        result = provider_screen(result, listings, testnet_policy=args.testnet_policy)
         rejected = not result["candidatesForWorkloadCheck"]
-    elif "allStrictPoliciesPassed" in result:
-        rejected = not result["allStrictPoliciesPassed"]
+    elif "selectedPolicyPassed" in result:
+        rejected = not result["selectedPolicyPassed"]
     print(json.dumps(result, indent=2))
     if rejected:
         raise SystemExit(2)

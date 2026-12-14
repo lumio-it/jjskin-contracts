@@ -1,8 +1,8 @@
 # JJSKIN Smart Contracts
 
-> **[Direct Steam escrow research](research/direct-sale-escrow/README.md)** · [Verify the TDX run](research/direct-sale-escrow/tdx/README.md)
+> **[Direct Steam escrow research](research/direct-sale-escrow/README.md)** · [Cross-node TDX evidence](research/direct-sale-escrow/tdx/testnet-policy.md)
 >
-> On Sapphire testnet a new rental registered the same signing address and a fresh TLS certificate. The host failed strict platform checks. The run stopped before any Steam read or escrow payment.
+> Two Sapphire testnet nodes registered the same verifier address. The second node passed an explicit testnet policy and failed strict policy. The client verified its TLS certificate without sending Steam data or funding a trade.
 
 The following sections document the historical [JJSKIN](https://jjskin.com) marketplace contracts on Arbitrum One. The direct escrow research has separate test contracts and license identifiers.
 

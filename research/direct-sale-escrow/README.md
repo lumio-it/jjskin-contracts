@@ -4,7 +4,7 @@ Can a seller prove delivery without waiting for the buyer to confirm? Can a buye
 
 The [escrow](src/SteamTradeEscrow.sol) locks a payment against one signed Steam offer with one or more items. Anyone can submit valid settlement evidence and pay gas. The contract pays the wallet fixed at funding. It charges no percentage. The [test adapter](test/SapphireProbe.sol) checks a fixed signer. Hardware verification takes place off chain.
 
-**Research only. Do not deposit real funds.** The latest [TDX run](tdx/README.md) recovered the registered verifier address after the previous lease expired. The platform failed strict policy. No real-money sale has completed through this path.
+**Research only. Do not deposit real funds.** A [second provider node](tdx/testnet-policy.md) registered the same verifier address after the old lease expired. The explicit testnet policy passed and strict policy rejected the same quote. No real-money sale has completed through this path.
 
 ## How a sale would settle
 
@@ -47,7 +47,8 @@ Recovering the same registered signer after a lease expires establishes only one
 
 | Test | Evidence | Result |
 | --- | --- | --- |
-| [New TDX rental](tdx/README.md) | Signed registrations, Intel quotes and public certificate | Same application signer on a new machine ID at the same node. Strict policy rejected the machine before a trade. |
+| [Cross-node recovery](tdx/testnet-policy.md) | Two signed registrations, fresh Intel checks and a pinned TLS handshake | Same registered address on a different node of one provider. No settlement signature requested. |
+| [Earlier TDX rental](tdx/README.md) | Signed registrations, Intel quotes and public certificate | Same application signer on a new machine ID at the same node. Strict policy rejected the machine before a trade. |
 | [Earlier test deposits](tdx/replay/README.md) | Two Sapphire testnet escrows, each holding 1 fUSDC | A real Steam request stayed pending. Each deposit was refunded by agreement. |
 | [Restart while funded](tdx/replay/README.md#restart-with-a-funded-order) | Same lease, fresh runtime and certificate | Each trader separately rechecked the pending order. No terminal signature was issued. |
 | [Single-party settlement](test/VerifierSettlement.t.sol) | Synthetic two-item Steam records from [Rust](tdx/testnet/settlement-tests.rs), consumed by Solidity | Delivery paid the seller. Cancellation and reversal refunded the buyer in separate local tests. |

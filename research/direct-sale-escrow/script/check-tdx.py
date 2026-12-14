@@ -23,6 +23,7 @@ ORACLE = "c7f1aee5c20871162d1b9e3bb5e0c2da6674d843"
 GATEWAY = "https://cloud-api.near.ai/v1/attestation/report"
 
 PCK_FLAGS = ("dynamic_platform", "cached_keys", "smt_enabled")
+TESTNET_POLICY = "sapphire-testnet-v1"
 
 
 def blocking_pck_flags(check: dict) -> list[str]:
@@ -46,6 +47,25 @@ def strict_platform(check: dict) -> bool:
         and check.get("tcbStatus") == "UpToDate"
         and check.get("advisories") == []
         and not blocking_pck_flags(check)
+    )
+
+
+def testnet_platform(check: dict) -> bool:
+    """A separate DCAP appraisal is mandatory even for the test token."""
+    policy = check.get("testnetPolicy")
+    pck = check.get("pck")
+    return (
+        isinstance(policy, dict)
+        and policy.get("name") == TESTNET_POLICY
+        and policy.get("passed") is True
+        and "rejection" in policy
+        and policy["rejection"] is None
+        and check.get("signatureVerified") is True
+        and check.get("modifiedReportDataRejected") is True
+        and check.get("tcbStatus") == "UpToDate"
+        and check.get("advisories") == []
+        and isinstance(pck, dict)
+        and all(pck.get(k) in ("True", "False", "Undefined") for k in PCK_FLAGS)
     )
 
 
@@ -89,7 +109,7 @@ def compare_platform_policies(
 
 
 async def verify_dcap(
-    quote: bytes, *, explain_testnet: bool = False
+    quote: bytes, *, explain_testnet: bool = False, testnet_policy: bool = False
 ) -> tuple[dict, dict]:
     collateral = await asyncio.wait_for(dcap.get_collateral_from_pcs(quote), 30)
     now = datetime.fromtimestamp(time.time(), UTC)
@@ -142,6 +162,24 @@ async def verify_dcap(
     }
     summary["blockingPckFlags"] = blocking_pck_flags(summary)
     summary["strictPlatformPassed"] = strict_platform(summary)
+    if testnet_policy:
+        # Keep all other DCAP checks, including collateral age and TCB policy.
+        profile = (
+            dcap.QuotePolicy.strict(timestamp)
+            .allow_dynamic_platform(True)
+            .allow_cached_keys(True)
+            .allow_smt(True)
+        )
+        reason = None
+        try:
+            verifier.verify_with_policy(quote, collateral, timestamp, profile)
+        except ValueError as exc:
+            reason = str(exc)
+        summary["testnetPolicy"] = {
+            "name": TESTNET_POLICY,
+            "passed": reason is None,
+            "rejection": reason,
+        }
     if explain_testnet:
         comparison = compare_platform_policies(quote, collateral, timestamp, claims)
         if comparison["trials"][0]["rejection"] != rejection:

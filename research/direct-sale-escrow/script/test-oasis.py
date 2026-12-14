@@ -37,6 +37,149 @@ ACCEPTABLE_PCK = {
 
 
 class PlatformPolicy(unittest.TestCase):
+    def test_custom_policy_is_exclusive_to_live_sapphire_testnet(self):
+        probe = ROOT / "tdx/evidence/2026-12-14-cold-boot/probe.json"
+        for args in (
+            ("mainnet", None),
+            ("mainnet", probe),
+            ("testnet", ARCHIVE / "probe.json"),
+        ):
+            with self.subTest(args=args), self.assertRaisesRegex(ValueError, "testnet"):
+                CHECKS["main"](*args, testnet_policy=True)
+
+    def test_testnet_restart_requires_two_distinct_verified_boots(self):
+        validate = CHECKS["check_boot_progress"]
+        sample = json.loads(
+            (ROOT / "tdx/evidence/2026-12-14-screen/live-probe.json").read_text()
+        )["checks"][0]
+        allowed = dict(
+            sample,
+            testnetPolicy={
+                "name": "sapphire-testnet-v1",
+                "passed": True,
+                "rejection": None,
+            },
+        )
+        current = dict(allowed, signedHeight=sample["signedHeight"] + 1)
+        validate(allowed, current, testnet_policy=True)
+        self.assertFalse(
+            CHECKS["accepted_boots"](allowed, current, testnet_policy=False)
+        )
+        self.assertTrue(CHECKS["accepted_boots"](allowed, current, testnet_policy=True))
+        self.assertFalse(CHECKS["accepted_boots"](sample, current, testnet_policy=True))
+        with self.assertRaisesRegex(ValueError, "height"):
+            CHECKS["accepted_boots"](current, allowed, testnet_policy=True)
+        with self.assertRaisesRegex(ValueError, "strict"):
+            validate(allowed, current)
+        for first, second in (
+            (sample, current),
+            (allowed, allowed),
+            (allowed, dict(current, advisories=["warning"])),
+        ):
+            with self.assertRaises(ValueError):
+                validate(first, second, testnet_policy=True)
+
+    def test_sapphire_policy_checks_the_real_quote_without_changing_strict(self):
+        directory = ROOT / "tdx/evidence/2026-12-14-cold-boot"
+        ect = json.loads((directory / "registration.json").read_text())["body"]["ect"]
+        pins = json.loads((directory / "probe.json").read_text())
+        collateral = dcap.QuoteCollateralV3.from_json(
+            (ROOT / "script/fixtures/intel-pcs-2026-12-14.json").read_text()
+        )
+        with (
+            mock.patch("time.time", return_value=1797258542),
+            mock.patch.object(
+                dcap,
+                "get_collateral_from_pcs",
+                new=mock.AsyncMock(return_value=collateral),
+            ),
+        ):
+            strict = CHECKS["check_quote"](ect, pins["expectedEnclaves"])
+            self.assertNotIn("testnetPolicy", strict)
+            sample = CHECKS["check_quote"](
+                ect, pins["expectedEnclaves"], testnet_policy=True
+            )
+            with self.assertRaisesRegex(ValueError, "Measurement"):
+                CHECKS["check_quote"](ect, [], testnet_policy=True)
+        self.assertTrue(sample["testnetPolicy"]["passed"])
+        self.assertEqual(sample["testnetPolicy"]["name"], "sapphire-testnet-v1")
+        self.assertIsNone(sample["testnetPolicy"]["rejection"])
+        self.assertFalse(sample["strictPlatformPassed"])
+        self.assertNotIn("testnetDiagnostics", sample)
+        self.assertTrue(sample["runtimeSignatureVerified"])
+        self.assertFalse(sample["authorizesEscrowPayment"])
+
+    def test_testnet_provider_requires_its_own_dcap_result_for_every_node(self):
+        screen = CHECKS["provider_screen"]
+        provider, scheduler, _ = CHECKS["PROVIDERS"]["testnet"]
+        report = json.loads(
+            (ROOT / "tdx/evidence/2026-12-14-screen/live-probe.json").read_text()
+        )
+        check = report["checks"][0]
+        listing = {
+            "address": provider,
+            "scheduler_app": scheduler,
+            "nodes": [check["node"]],
+            "offers_count": 1,
+        }
+        policy = {"name": "sapphire-testnet-v1", "passed": True, "rejection": None}
+        candidate = dict(check, testnetPolicy=policy)
+
+        def sample(row):
+            return screen(dict(report, checks=[row]), [listing], testnet_policy=True)
+
+        self.assertEqual(sample(candidate)["candidatesForWorkloadCheck"], [provider])
+        self.assertEqual(sample(candidate)["platformPolicy"], "sapphire-testnet-v1")
+        row = sample(candidate)["providers"][0]["nodes"][0]
+        self.assertIsNone(row["rejection"])
+        self.assertEqual(row["strictPolicyRejection"], check["strictPolicyRejection"])
+        self.assertFalse(sample(candidate)["authorizesEscrowPayment"])
+        no_advice = sample(dict(candidate, advisories=["warning"]))["providers"][0][
+            "nodes"
+        ][0]
+        self.assertEqual(no_advice["result"], "rejected")
+        self.assertTrue(no_advice["rejection"])
+        self.assertEqual(
+            screen(dict(report, checks=[candidate]), [listing])[
+                "candidatesForWorkloadCheck"
+            ],
+            [],
+        )
+        for field in (
+            "testnetPolicy",
+            "signatureVerified",
+            "tcbStatus",
+            "advisories",
+            "pck",
+        ):
+            with self.subTest(missing=field):
+                self.assertEqual(
+                    sample({k: v for k, v in candidate.items() if k != field})[
+                        "candidatesForWorkloadCheck"
+                    ],
+                    [],
+                )
+        for patch in (
+            {"testnetPolicy": dict(policy, name="other")},
+            {"testnetPolicy": dict(policy, passed=False)},
+            {"testnetPolicy": dict(policy, rejection="stale")},
+            {"testnetPolicy": {"matchesTestnetProfile": True}},
+            {"advisories": ["warning"]},
+            {"tcbStatus": "OutOfDate"},
+            {"pck": {}},
+            {"pck": dict(check["pck"], smt_enabled=True)},
+        ):
+            with self.subTest(patch=patch):
+                self.assertEqual(
+                    sample({**candidate, **patch})["candidatesForWorkloadCheck"], []
+                )
+        listing["nodes"].append("unverified")
+        self.assertEqual(sample(candidate)["candidatesForWorkloadCheck"], [])
+        with self.assertRaisesRegex(ValueError, "testnet"):
+            screen(
+                dict(report, network="Sapphire mainnet"), [listing], testnet_policy=True
+            )
+
     def test_signed_cold_boot_fails_live_policy_with_valid_intel_signature(self):
         directory = ROOT / "tdx/evidence/2026-12-14-cold-boot"
         fixture = ROOT / "script/fixtures/intel-pcs-2026-12-14.json"
@@ -323,6 +466,240 @@ class PendingPairReceipt(unittest.TestCase):
         old[0]["metadata"][MARKER] = "unknown"
         with self.assertRaises(ValueError):
             CHECKS["current_build"](old + [current], self.probe, node)
+
+
+class CrossNodeReceipt(unittest.TestCase):
+    directory = ROOT / "tdx/evidence/2026-12-14-cross-node"
+
+    def setUp(self):
+        recorded = datetime(2026, 12, 14, 15, 11, 38, tzinfo=UTC)
+        self.enterContext(mock.patch("time.time", return_value=recorded.timestamp()))
+
+        def read(folder):
+            pins = json.loads((folder / "probe.json").read_text())
+            record = json.loads((folder / "registration.json").read_text())
+            verify_deployment(folder, pins, PROVIDER)
+            verify_registration(
+                (folder / "registration.cbor").read_bytes(),
+                record["hash"],
+                record["body"],
+            )
+            CHECKS["check_provider_label"](record["body"], PROVIDER, pins["machineId"])
+            return pins, CHECKS["registered_replica"](record["body"])
+
+        self.old, self.prior = read(self.directory / "previous")
+        self.new, self.active = read(self.directory)
+        self.machine = {
+            "id": self.old["machineId"],
+            "node_id": self.prior["node_id"],
+            "provider": PROVIDER,
+            "admin": self.old["admin"],
+            "paid_until": 1797260101,
+            "deployment": {
+                "app_id": self.old["appId"],
+                "manifest_hash": self.old["manifestHash"],
+            },
+        }
+
+    def select(self, rows, **changes):
+        return CHECKS["replacement_lease"](
+            rows,
+            self.new,
+            self.active["node_id"],
+            self.old,
+            self.prior,
+            {**self.machine, **changes},
+            1797260803,
+        )
+
+    def test_only_the_signed_expired_machine_may_overlap_a_new_lease(self):
+        self.assertNotEqual(self.prior["node_id"], self.active["node_id"])
+        both = [self.prior, self.active]
+        self.assertEqual(self.select(both), self.active)
+        self.assertEqual(self.select([self.active]), self.active)
+        with self.assertRaises(ValueError):
+            self.select([dict(self.active, rak=self.prior["rak"])])
+        with self.assertRaises(ValueError):
+            self.select([self.prior, dict(self.active, rek=self.prior["rek"])])
+        with self.assertRaises(ValueError):
+            CHECKS["current_build"](both, self.new, self.active["node_id"])
+        with self.assertRaises(ValueError):
+            CHECKS["restarted_build"](
+                both, self.new, self.active["node_id"], self.prior
+            )
+        for patch in [
+            {"paid_until": 1797260804},
+            {"id": self.new["machineId"]},
+            {"node_id": self.active["node_id"]},
+            {"provider": "other"},
+            {"admin": "other"},
+        ]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.select(both, **patch)
+        bad = dict(self.active["metadata"], **{"net.oasis.app.verifier": "other"})
+        for rows in (
+            [self.prior],
+            both + [self.prior],
+            both + [self.active],
+            [dict(self.prior, expiration=0), self.active],
+            [self.prior, dict(self.active, metadata=bad)],
+        ):
+            with self.assertRaises(ValueError):
+                self.select(rows)
+        self.old["binarySha256"] = "other"
+        with self.assertRaises(ValueError):
+            self.select(both)
+
+    def test_proxy_must_belong_to_the_machine_node(self):
+        domain = CHECKS["testnet_proxy_domain"]
+
+        def row(replica, num):
+            return {
+                "node_id": replica["node_id"],
+                "metadata": {
+                    "net.oasis.proxy.domain": f"opf-testnet-rofl-{num}.rofl.app"
+                },
+            }
+
+        old, new = row(self.prior, 25), row(self.active, 9)
+        self.assertEqual(
+            domain([old, new], self.active["node_id"]), "opf-testnet-rofl-9.rofl.app"
+        )
+        for rows in [
+            [old],
+            [new, new],
+            [row(self.active, "9.rofl.app.invalid")],
+            [dict(new, metadata={})],
+        ]:
+            with self.assertRaises(ValueError):
+                domain(rows, self.active["node_id"])
+
+    def test_removed_lease_needs_matching_nexus_and_sapphire_event(self):
+        receipt = json.loads((self.directory / "previous/removal.json").read_text())
+        event, raw = receipt["indexed"], receipt["runtimeEvent"]
+        machine = dict(self.machine, removed=True, paid_until="2026-12-14T14:55:01Z")
+
+        def resolve(summary=machine, index=event, runtime=raw):
+            with mock.patch(
+                "subprocess.check_output",
+                side_effect=[
+                    json.dumps(summary),
+                    json.dumps({"events": [index]}),
+                    json.dumps([runtime]),
+                ],
+            ):
+                return CHECKS["prior_rental"](self.old["machineId"], 20277892)
+
+        old = resolve()
+        self.assertEqual(old["removalRound"], 20278207)
+        self.assertEqual(old["paid_until"], self.machine["paid_until"])
+        for args in [
+            {"index": dict(event, round=20277892)},
+            {"index": dict(event, body=dict(event["body"], provider="other"))},
+            {"index": dict(event, body=dict(event["body"], id=[0] * 8))},
+            {"runtime": dict(raw, code=7)},
+            {"runtime": dict(raw, module="other")},
+            {"runtime": dict(raw, tx_hash="0" * 64)},
+            {"runtime": dict(raw, data=base64.b64encode(cbor2.dumps([])).decode())},
+            {"summary": dict(machine, paid_until="2026-12-14T15:18:16Z")},
+        ]:
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                resolve(**args)
+        with mock.patch(
+            "subprocess.check_output",
+            side_effect=[
+                json.dumps(dict(machine, removed=False)),
+                json.dumps({"machine": self.machine}),
+            ],
+        ):
+            self.assertEqual(
+                CHECKS["prior_rental"](self.old["machineId"], 20277892), self.machine
+            )
+
+    def test_cross_node_replay_checks_both_signed_quotes_and_historical_order(self):
+        def nexus(path, method):
+            tx = json.loads((self.directory / path).read_text())
+            tx.update(method=method, success=True)
+            if method == "roflmarket.InstanceCreate":
+                tx["raw_result"] = base64.b64encode(
+                    cbor2.dumps({"ok": bytes.fromhex(self.new["machineId"])})
+                ).decode()
+            return json.dumps({"transactions": [tx]})
+
+        rows = [
+            nexus("previous/registration.json", "rofl.Register"),
+            nexus("deployment.json", "roflmarket.InstanceCreate"),
+            nexus("registration.json", "rofl.Register"),
+        ]
+        collateral = dcap.QuoteCollateralV3.from_json(
+            (ROOT / "script/fixtures/intel-pcs-2026-12-14.json").read_text()
+        )
+        with (
+            mock.patch.object(
+                dcap,
+                "get_collateral_from_pcs",
+                new=mock.AsyncMock(return_value=collateral),
+            ),
+            mock.patch("subprocess.check_output", side_effect=rows),
+        ):
+            result = CHECKS["replay_lease"](self.directory)
+        self.assertEqual(result["signedHeights"], [35324240, 35324685])
+        self.assertEqual(
+            result, json.loads((self.directory / "comparison.json").read_text())
+        )
+        self.assertEqual(result["strictPoliciesPassed"], [False, False])
+        self.assertEqual(result["testnetPoliciesPassed"], [True, True])
+        self.assertEqual(
+            result["registeredSigner"], self.prior["metadata"]["net.oasis.app.verifier"]
+        )
+        self.assertFalse(result["sameProviderNode"])
+        self.assertFalse(result["authorizesEscrowPayment"])
+
+    def test_policy_controls_use_one_signed_quote_and_one_certificate(self):
+        def read(name):
+            return json.loads((self.directory / name).read_text())
+
+        receipt = read("registration.json")
+        tls = read("tls-observation.json")
+        digest = hashlib.sha256(
+            (self.directory / "server.der").read_bytes()
+        ).hexdigest()
+        quote = hashlib.sha256(
+            (self.directory / "runtime-quote.bin").read_bytes()
+        ).hexdigest()
+        self.assertEqual(tls["sha256"], digest)
+        self.assertEqual(tls["applicationBytesSent"], 0)
+        self.assertEqual(tls["greetingBytes"], 32)
+        self.assertEqual(tls["registration"], receipt["hash"])
+        for name, passed in [
+            ("strict-attestation.json", False),
+            ("attestation.json", True),
+        ]:
+            report = read(name)
+            (check,) = report["checks"]
+            self.assertEqual(check["hash"], receipt["hash"])
+            self.assertEqual(check["sha256"], quote)
+            self.assertEqual(check["testnetVerifier"]["cert"], digest)
+            self.assertEqual(check["testnetVerifier"]["verifier"], tls["verifier"])
+            self.assertEqual(
+                check["expiredLease"]["removalRound"],
+                read("previous/removal.json")["indexed"]["round"],
+            )
+            self.assertIs(report["selectedPolicyPassed"], passed)
+            self.assertIs(report["previousRegistrationPassed"], passed)
+            self.assertIs(report["allStrictPoliciesPassed"], False)
+            self.assertIs(report["authorizesEscrowPayment"], False)
+
+    def test_previous_lease_requires_a_separate_trade_probe(self):
+        previous = self.directory / "previous/registration.json"
+        for network, pins, boot in (
+            ("testnet", None, None),
+            ("mainnet", self.directory / "probe.json", None),
+            ("testnet", ARCHIVE / "probe.json", None),
+            ("testnet", self.directory / "probe.json", previous),
+        ):
+            with self.assertRaises(ValueError):
+                CHECKS["main"](network, pins, boot, previous_lease=previous)
 
 
 class NewLeaseReceipt(unittest.TestCase):
