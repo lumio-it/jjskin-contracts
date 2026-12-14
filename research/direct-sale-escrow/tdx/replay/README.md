@@ -120,12 +120,22 @@ On 14 December 2026 the mainnet sample had three rejected nodes and two without 
 | Signed PCK field | Meaning when set | Request for a candidate host |
 | --- | --- | --- |
 | `dynamic_platform` | The platform supports adding processor packages through the registration service. | Provide a static platform configuration. |
-| `cached_keys` | Intel’s registration backend caches platform root keys. | Check the platform registration method and root-key caching policy with the host operator. |
+| `cached_keys` | Intel’s registration backend caches encrypted platform root keys. | Request a platform instance that has never enabled key caching. |
 | `smt_enabled` | Simultaneous multithreading is enabled. | Disable SMT on the host and verify a fresh quote. |
 
 See the [Intel PCK certificate profile, pp. 12–13](https://api.trustedservices.intel.com/documents/Intel_SGX_PCK_Certificate_CRL_Spec-1.5.pdf#page=13), the [Intel TDX infrastructure guide](https://cc-enabling.trustedservices.intel.com/intel-tdx-enabling-guide/02/infrastructure_setup/) and the [pinned verifier policy](https://github.com/Phala-Network/dcap-qvl/blob/v0.7.1/docs/policy.md). The library rejects each flag set to `True`. It accepts `False` and the defined value `Undefined` for absent Processor CA fields. Our checks also require an up-to-date TCB and an empty advisory list. Clearing local caches or restarting the application cannot change the host certificate.
 
-For a provider that can return an independent raw TDX v4 quote, generate a new challenge for each request. Keep the original challenge locally and ask the provider to put these exact 32 bytes in the last 32 bytes of REPORTDATA. The first 32 bytes are application-defined. Check the reply promptly and discard the challenge. Never accept a challenge chosen by the provider.
+Intel documents that [key caching cannot be reversed on the same platform instance](https://cc-enabling.trustedservices.intel.com/intel-dcap-mp-ra/print_page/). Switching an already registered instance to indirect registration leaves the flag set. A new VM on that instance will face the same check.
+
+The checker preserves the first library rejection and lists every unacceptable or missing configuration field in `blockingPckFlags`. The per-quote `strictPlatformPassed` result also requires library approval, an explicit null rejection, an up-to-date TCB and an empty advisory list. An empty flag list alone cannot qualify a machine. Every live check stops on failure. A completed live screen exits with code 2 for a policy rejection or an empty shortlist. Read the JSON before interpreting the exit code.
+
+### Request evidence before renting
+
+Give the provider a new 32-byte challenge. Keep a copy and ask for the following.
+
+> Please return a raw Intel TDX v4 quote from the host proposed for our workload. Put the 32 decoded challenge bytes in the final 32 bytes of REPORTDATA. Please confirm how placement on this host can be requested and whether the provider can move the workload to another host. We will verify the quote independently and check the deployed workload again.
+
+The first 32 bytes are application-defined. Check the reply promptly and discard the challenge. Never accept a challenge chosen by the provider.
 
 ~~~sh
 challenge=$(openssl rand -hex 32)

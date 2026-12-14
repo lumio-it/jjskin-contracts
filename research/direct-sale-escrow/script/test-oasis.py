@@ -10,10 +10,12 @@ import hashlib
 import json
 import runpy
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
 import cbor2
+import dcap_qvl as dcap
 from oasis_clock import (
     CLOCK,
     MARKER,
@@ -27,6 +29,143 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "tdx/evidence/2026-12-14"
 CHECKS = runpy.run_path(str(ROOT / "script/check-oasis.py"))
 PROVIDER = CHECKS["PROVIDERS"]["testnet"][0]
+ACCEPTABLE_PCK = {
+    "dynamic_platform": "False",
+    "cached_keys": "False",
+    "smt_enabled": "False",
+}
+
+
+class PlatformPolicy(unittest.TestCase):
+    def test_signed_cold_boot_fails_live_policy_with_valid_intel_signature(self):
+        directory = ROOT / "tdx/evidence/2026-12-14-cold-boot"
+        fixture = ROOT / "script/fixtures/intel-pcs-2026-12-14.json"
+        collateral = dcap.QuoteCollateralV3.from_json(fixture.read_text())
+        # Freeze only the external Intel response and clock. The quote, node
+        # endorsement, deployment pins and runtime signatures are checked here.
+        obtained = datetime(2026, 12, 14, 14, 29, 2, tzinfo=UTC)
+        with (
+            mock.patch("time.time", return_value=obtained.timestamp()),
+            mock.patch.object(
+                dcap,
+                "get_collateral_from_pcs",
+                new=mock.AsyncMock(return_value=collateral),
+            ),
+        ):
+            result = CHECKS["replay_probe"](directory / "registration.json")
+        self.assertEqual(result["verifiedAt"], obtained.isoformat())
+        self.assertTrue(result["signatureVerified"])
+        self.assertTrue(result["runtimeSignatureVerified"])
+        self.assertTrue(result["modifiedReportDataRejected"])
+        self.assertEqual(result["tcbStatus"], "UpToDate")
+        self.assertEqual(result["advisories"], [])
+        self.assertFalse(result["strictPolicyPassed"])
+        self.assertFalse(result["strictPlatformPassed"])
+        self.assertEqual(
+            result["blockingPckFlags"],
+            ["dynamic_platform", "cached_keys", "smt_enabled"],
+        )
+        self.assertFalse(result["authorizesEscrowPayment"])
+
+    def test_live_host_and_restart_reject_an_incomplete_policy_result(self):
+        sample = {
+            "strictPolicyPassed": True,
+            "strictPolicyRejection": None,
+            "tcbStatus": "UpToDate",
+            "advisories": [],
+            "pck": ACCEPTABLE_PCK,
+        }
+        for missing in sample:
+            with self.subTest(field=missing):
+                partial = {k: v for k, v in sample.items() if k != missing}
+                self.assertFalse(CHECKS["strict_platform"](partial))
+                with self.assertRaisesRegex(ValueError, "strict"):
+                    CHECKS["check_boot_progress"](
+                        dict(sample, signedHeight=1), dict(partial, signedHeight=2)
+                    )
+
+    def test_provider_screen_explains_all_cold_boot_rejections(self):
+        receipt = ROOT / "tdx/evidence/2026-12-14-cold-boot/attestation.json"
+        report = json.loads(receipt.read_text())
+        node = report["checks"][0]["node"]
+        listing = {
+            "address": report["provider"],
+            "scheduler_app": report["scheduler"],
+            "nodes": [node],
+            "offers_count": 1,
+        }
+        # Exercise reporting with stored fields only. The live screen reads
+        # scheduler quotes, never a saved application report.
+        result = CHECKS["provider_screen"](report, [listing])
+        self.assertEqual(result["candidatesForWorkloadCheck"], [])
+        row = result["providers"][0]["nodes"][0]
+        self.assertEqual(row["result"], "rejected")
+        self.assertEqual(
+            row["blockingPckFlags"], ["dynamic_platform", "cached_keys", "smt_enabled"]
+        )
+
+    def test_candidate_requires_a_complete_matching_scheduler_sample(self):
+        def listing(address, nodes, scheduler="scheduler"):
+            return {
+                "address": address,
+                "nodes": nodes,
+                "scheduler_app": scheduler,
+                "offers_count": 1,
+            }
+
+        passed = {
+            "node": "a",
+            "strictPolicyPassed": True,
+            "strictPolicyRejection": None,
+            "tcbStatus": "UpToDate",
+            "advisories": [],
+            "hash": "abc",
+            "sha256": "sample",
+            "verifiedAt": "2026-12-14T11:51:51Z",
+            "pck": ACCEPTABLE_PCK,
+        }
+        rejected = dict(
+            passed, node="b", strictPolicyPassed=False, strictPolicyRejection="rejected"
+        )
+        report = {
+            "network": "testnet",
+            "scheduler": "scheduler",
+            "source": "public",
+            "checks": [passed, rejected],
+        }
+        result = CHECKS["provider_screen"](
+            report,
+            [
+                listing("full", ["a"]),
+                listing("failed", ["a", "b"]),
+                listing("incomplete", ["a", "c"]),
+                listing("empty", []),
+                listing("unrelated", ["a"], "other"),
+            ],
+        )
+        self.assertEqual(result["candidatesForWorkloadCheck"], ["full"])
+        self.assertEqual(result["providers"][1]["nodes"][1]["result"], "rejected")
+        self.assertEqual(result["providers"][2]["nodes"][1]["result"], "unknown")
+        self.assertEqual(result["providers"][4]["nodes"][0]["result"], "unknown")
+        self.assertFalse(result["authorizesEscrowPayment"])
+        self.assertFalse(result["escrowWorkloadVerified"])
+
+        # A stale success summary must never override a missing or disallowed
+        # flag, even with the same scheduler and a positive library verdict.
+        for flag in ACCEPTABLE_PCK:
+            for value in ("True", False, "Unknown", None):
+                with self.subTest(flag=flag, value=value):
+                    pck = {**ACCEPTABLE_PCK, flag: value}
+                    if value is None:
+                        del pck[flag]
+                    sample = dict(passed, pck=pck, blockingPckFlags=[])
+                    screened = CHECKS["provider_screen"](
+                        dict(report, checks=[sample]), [listing("full", ["a"])]
+                    )
+                    self.assertEqual(screened["candidatesForWorkloadCheck"], [])
+                    self.assertEqual(
+                        screened["providers"][0]["nodes"][0]["blockingPckFlags"], [flag]
+                    )
 
 
 class OasisReceipt(unittest.TestCase):
@@ -365,65 +504,24 @@ class RestartReceipt(unittest.TestCase):
             "signedHeight": 1,
             "tcbStatus": "UpToDate",
             "advisories": [],
+            "pck": ACCEPTABLE_PCK,
         }
         second = dict(first, signedHeight=2)
         validate(first, second)
+        processor_ca = dict.fromkeys(ACCEPTABLE_PCK, "Undefined")
+        validate(first, dict(second, pck=processor_ca))
         for patch in (
             {"strictPolicyPassed": False},
             {"strictPolicyRejection": "rejected"},
             {"tcbStatus": "OutOfDate"},
             {"advisories": ["advisory"]},
+            {"pck": dict(ACCEPTABLE_PCK, cached_keys="True")},
+            {"pck": None},
         ):
             with self.assertRaises(ValueError):
                 validate(first, {**second, **patch})
             with self.assertRaises(ValueError):
                 validate({**first, **patch}, second)
-
-    def test_candidate_requires_a_complete_matching_scheduler_sample(self):
-        def listing(address, nodes, scheduler="scheduler"):
-            return {
-                "address": address,
-                "nodes": nodes,
-                "scheduler_app": scheduler,
-                "offers_count": 1,
-            }
-
-        passed = {
-            "node": "a",
-            "strictPolicyPassed": True,
-            "strictPolicyRejection": None,
-            "tcbStatus": "UpToDate",
-            "advisories": [],
-            "hash": "abc",
-            "sha256": "sample",
-            "verifiedAt": "2026-12-14T11:51:51Z",
-            "pck": {},
-        }
-        rejected = dict(
-            passed, node="b", strictPolicyPassed=False, strictPolicyRejection="rejected"
-        )
-        report = {
-            "network": "testnet",
-            "scheduler": "scheduler",
-            "source": "public",
-            "checks": [passed, rejected],
-        }
-        result = CHECKS["provider_screen"](
-            report,
-            [
-                listing("full", ["a"]),
-                listing("failed", ["a", "b"]),
-                listing("incomplete", ["a", "c"]),
-                listing("empty", []),
-                listing("unrelated", ["a"], "other"),
-            ],
-        )
-        self.assertEqual(result["candidatesForWorkloadCheck"], ["full"])
-        self.assertEqual(result["providers"][1]["nodes"][1]["result"], "rejected")
-        self.assertEqual(result["providers"][2]["nodes"][1]["result"], "unknown")
-        self.assertEqual(result["providers"][4]["nodes"][0]["result"], "unknown")
-        self.assertFalse(result["authorizesEscrowPayment"])
-        self.assertFalse(result["escrowWorkloadVerified"])
 
     def test_reject_missing_ambiguous_or_altered_boot(self):
         for rows in (

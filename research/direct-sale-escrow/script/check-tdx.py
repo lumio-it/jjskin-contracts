@@ -11,6 +11,7 @@ import json
 import secrets
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -22,6 +23,30 @@ ORACLE = "c7f1aee5c20871162d1b9e3bb5e0c2da6674d843"
 GATEWAY = "https://cloud-api.near.ai/v1/attestation/report"
 
 PCK_FLAGS = ("dynamic_platform", "cached_keys", "smt_enabled")
+
+
+def blocking_pck_flags(check: dict) -> list[str]:
+    """List every disallowed field even when DCAP stops at the first one."""
+    pck = check.get("pck")
+    # Only the verifier's explicit tri-state "Undefined" has Processor CA
+    # semantics. A missing result or a JSON boolean is not that value.
+    return [
+        flag
+        for flag in PCK_FLAGS
+        if not isinstance(pck, dict) or pck.get(flag) not in ("False", "Undefined")
+    ]
+
+
+def strict_platform(check: dict) -> bool:
+    """Apply the escrow requirements to DCAP output, never a provider assertion."""
+    return (
+        check.get("strictPolicyPassed") is True
+        and "strictPolicyRejection" in check
+        and check["strictPolicyRejection"] is None
+        and check.get("tcbStatus") == "UpToDate"
+        and check.get("advisories") == []
+        and not blocking_pck_flags(check)
+    )
 
 
 def compare_platform_policies(
@@ -67,7 +92,7 @@ async def verify_dcap(
     quote: bytes, *, explain_testnet: bool = False
 ) -> tuple[dict, dict]:
     collateral = await asyncio.wait_for(dcap.get_collateral_from_pcs(quote), 30)
-    now = datetime.now(UTC)
+    now = datetime.fromtimestamp(time.time(), UTC)
     timestamp = int(now.timestamp())
     result = json.loads(dcap.verify(quote, collateral, timestamp).to_json())
     td = result["report"]["TD10"]
@@ -115,6 +140,8 @@ async def verify_dcap(
         "rtmr3": "0x" + td["rt_mr3"],
         "authorizesEscrowPayment": False,
     }
+    summary["blockingPckFlags"] = blocking_pck_flags(summary)
+    summary["strictPlatformPassed"] = strict_platform(summary)
     if explain_testnet:
         comparison = compare_platform_policies(quote, collateral, timestamp, claims)
         if comparison["trials"][0]["rejection"] != rejection:
@@ -247,7 +274,7 @@ async def verify_pair(request: dict) -> dict:
     td, summary = await verify_dcap(bytes.fromhex(proof["quote"]))
     if td["report_data"] != expected.hex():
         raise ValueError("Steam commitment mismatch")
-    if not summary["strictPolicyPassed"]:
+    if not strict_platform(summary):
         raise ValueError("Rejected by strict platform policy")
     for field in ("mr_td", "rt_mr0", "rt_mr1", "rt_mr2", "rt_mr3"):
         if pins[field] != td[field]:
@@ -281,5 +308,5 @@ if __name__ == "__main__":
     else:
         result = asyncio.run(inspect_archive(args.march_quote))
     print(json.dumps(result, indent=2))
-    if args.host_quote and (not result["strictPolicyPassed"] or result["advisories"]):
+    if (args.host_quote or args.public_challenge) and not strict_platform(result):
         raise SystemExit(2)

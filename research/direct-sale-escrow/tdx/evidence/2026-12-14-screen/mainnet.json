@@ -1,0 +1,94 @@
+{
+  "network": "Sapphire mainnet",
+  "scheduler": "rofl1qr95suussttd2g9ehu3zcpgx8ewtwgayyuzsl0x2",
+  "source": "https://nexus.oasis.io/v1/sapphire/rofl_apps/rofl1qr95suussttd2g9ehu3zcpgx8ewtwgayyuzsl0x2/instance_transactions",
+  "scope": "Scheduler screening only. Reverify the rented workload and signer.",
+  "providers": [
+    {
+      "provider": "oasis1qqa5yku6dfgh4vxz83mq66fwpkvlm7z2s57vl4vy",
+      "nodes": [
+        {
+          "node": "7tk4aQ5vcmrU5XXoq13Lf9VJxy28f8lnDgpvjRj0g7Y=",
+          "result": "rejected",
+          "transaction": "3fad315e0285dba6676594e9c842ed2f9667f15e5299679bc848eb8e37f26228",
+          "verifiedAt": "2026-12-14T14:27:27.848952+00:00",
+          "quoteSha256": "5c2bca2066cb1c80cbb0d6e56a4616cf74df955d2cec0a24827a2f2930bb41da",
+          "tcbStatus": "UpToDate",
+          "advisories": [],
+          "pck": {
+            "dynamic_platform": "True",
+            "cached_keys": "True",
+            "smt_enabled": "True"
+          },
+          "blockingPckFlags": [
+            "dynamic_platform",
+            "cached_keys",
+            "smt_enabled"
+          ],
+          "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+        }
+      ]
+    },
+    {
+      "provider": "oasis1qzc8pldvm8vm3duvdrj63wgvkw34y9ucfcxzetqr",
+      "nodes": [
+        {
+          "node": "aasPic6KJpQf3w6DTjaDu8Pwwke9k0vPCjuZQ5HQQQQ=",
+          "result": "unknown"
+        },
+        {
+          "node": "89HoWT4NuI0cXQOcjXqQUwHjVtICw04sTjPVSH4qb4o=",
+          "result": "rejected",
+          "transaction": "fb83f572d966ebfbeb5e3c95da843c244f0eea930032762bbaa441133e72322a",
+          "verifiedAt": "2026-12-14T14:27:23.383786+00:00",
+          "quoteSha256": "d55ec0e0dde63743390094b1d1de2885b0a6a830be103523484faae83233ed40",
+          "tcbStatus": "UpToDate",
+          "advisories": [],
+          "pck": {
+            "dynamic_platform": "True",
+            "cached_keys": "True",
+            "smt_enabled": "True"
+          },
+          "blockingPckFlags": [
+            "dynamic_platform",
+            "cached_keys",
+            "smt_enabled"
+          ],
+          "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+        },
+        {
+          "node": "zq3FXUjiTe7xncDWkZSiacjuS6XvNymCc3+a8sayYRw=",
+          "result": "rejected",
+          "transaction": "1a61af8c10025d6b56588d7f5497c916dd252f1af972978df2265b56b18d6375",
+          "verifiedAt": "2026-12-14T14:27:31.561299+00:00",
+          "quoteSha256": "9038783f57c0f9e08a9703fcb4da913fb8c365fc384ef8e176fc5134fadc7b76",
+          "tcbStatus": "UpToDate",
+          "advisories": [],
+          "pck": {
+            "dynamic_platform": "True",
+            "cached_keys": "True",
+            "smt_enabled": "True"
+          },
+          "blockingPckFlags": [
+            "dynamic_platform",
+            "cached_keys",
+            "smt_enabled"
+          ],
+          "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+        }
+      ]
+    },
+    {
+      "provider": "oasis1qzg6dct605z9vm5d265uzskqj6szhkx3zugae2a3",
+      "nodes": [
+        {
+          "node": "FtZ8ss0RFPWl8qdzDb8E3oYpayQFu2kIBnb+OzRQgOs=",
+          "result": "unknown"
+        }
+      ]
+    }
+  ],
+  "candidatesForWorkloadCheck": [],
+  "escrowWorkloadVerified": false,
+  "authorizesEscrowPayment": false
+}

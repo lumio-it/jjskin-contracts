@@ -31,6 +31,19 @@ A valid Intel signature authenticates the platform report. The deployment policy
 
 The new rental established continuity of the registered address across leases. We did not test signing a fresh payment statement, recovering a funded trade on a different node, switching to an independent operator or keeping a verifier available through a full protection period. Both leases used the same ROFL application and key service.
 
+At 14:34 UTC we [checked the active lease again](evidence/2026-12-14-screen/live-probe.json) with fresh Intel collateral. The same signed registration failed all three configuration checks. The private funding command used an empty workspace containing only this report and separate public build pins. It stopped before opening a wallet or Steam session. That last observation tests the client on a rejected report, with no transaction submitted.
+
+## Can another host run the verifier?
+
+The [provider screen](replay/README.md#screen-tdx-hosts-before-renting) found no eligible provider at 14:27 UTC. An unknown node lacks matching scheduler evidence. A provider has to pass on every advertised node before we consider renting. The deployed verifier still needs its own check.
+
+| Sapphire listings on 14 December | Nodes passing | Nodes rejected | Nodes unknown |
+| --- | ---: | ---: | ---: |
+| [Mainnet](evidence/2026-12-14-screen/mainnet.json) | 0 | 3 | 2 |
+| [Testnet](evidence/2026-12-14-screen/testnet.json) | 0 | 2 | 4 |
+
+These are observations of the pinned schedulers. Each matched node has a registration transaction and quote digest in the linked reports. Availability can change. Before another rental, request a fresh challenge-bound quote for the proposed host.
+
 ## Reproduce the comparison
 
 From the repository root with Python 3.12+, uv and curl installed, run the following. No wallet, machine rental or Steam login is required.
@@ -49,8 +62,14 @@ Expected fields from this run are shown below. A successful replay means the evi
   "sameProviderNode": true,
   "newCertificateAndRuntimeKeys": true,
   "strictPoliciesPassed": [false, false],
+  "blockingPckFlags": [
+    ["dynamic_platform", "cached_keys", "smt_enabled"],
+    ["dynamic_platform", "cached_keys", "smt_enabled"]
+  ],
   "authorizesEscrowPayment": false
 }
 ~~~
 
-For the offline receipt checks, run `uv run --no-project script/test-oasis.py` after caching the Python dependencies. See the [earlier funded tests and hardware checks](replay/README.md) for chain receipts, contract rebuilds and provider screening.
+To check the signed quote offline after caching dependencies, run `uv run --offline --no-project script/test-oasis.py`. The regression test uses [Intel PCS collateral](../script/fixtures/intel-pcs-2026-12-14.json) captured at 14:29:02 UTC on 14 December 2026 and fixes its clock to that instant. The quote contains its own PCK certificate chain. DCAP verifies the signature and rejects altered report data. Strict policy then rejects the host. Only the test uses this historical clock and collateral. The live checker always requests current collateral.
+
+See the [earlier funded tests and hardware checks](replay/README.md) for chain receipts, contract rebuilds and provider screening.

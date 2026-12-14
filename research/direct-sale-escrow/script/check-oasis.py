@@ -41,9 +41,10 @@ PROVIDERS = {
         "nexus.oasis.io",
     ),
 }
-verify_dcap = runpy.run_path(str(Path(__file__).with_name("check-tdx.py")))[
-    "verify_dcap"
-]
+tdx = runpy.run_path(str(Path(__file__).with_name("check-tdx.py")))
+verify_dcap = tdx["verify_dcap"]
+blocking_pck_flags = tdx["blocking_pck_flags"]
+strict_platform = tdx["strict_platform"]
 
 
 def oasis(network: str, *args: str) -> str:
@@ -284,16 +285,6 @@ def previous_registration(receipt: Path, probe: dict) -> tuple[dict, dict, dict]
     return registered_replica(record["body"]), checked, record
 
 
-def strict_platform(check: dict) -> bool:
-    # These are the verified results of verify_dcap, never caller claims.
-    return (
-        check.get("strictPolicyPassed") is True
-        and check["strictPolicyRejection"] is None
-        and check["tcbStatus"] == "UpToDate"
-        and check["advisories"] == []
-    )
-
-
 def check_boot_progress(earlier: dict, current: dict, *, archive: bool = False) -> None:
     if current["signedHeight"] <= earlier["signedHeight"]:
         raise ValueError("Expected a later signed attestation height")
@@ -397,6 +388,7 @@ def replay_lease(directory: Path) -> dict:
         "newCertificateAndRuntimeKeys": True,
         "certificateSha256": current["testnetVerifier"]["cert"],
         "strictPoliciesPassed": [strict_platform(earlier), strict_platform(current)],
+        "blockingPckFlags": [blocking_pck_flags(earlier), blocking_pck_flags(current)],
         "pck": current["pck"],
         "authorizesEscrowPayment": False,
     }
@@ -441,10 +433,8 @@ def replay_restart(directory: Path) -> dict:
         "signedHeights": [earlier["signedHeight"], current["signedHeight"]],
         "verifier": chain["signer"],
         "newCertificateAndRuntimeKeys": True,
-        "strictPoliciesPassed": [
-            earlier["strictPolicyPassed"],
-            current["strictPolicyPassed"],
-        ],
+        "strictPoliciesPassed": [strict_platform(earlier), strict_platform(current)],
+        "blockingPckFlags": [blocking_pck_flags(earlier), blocking_pck_flags(current)],
         "authorizesEscrowPayment": False,
     }
 
@@ -597,7 +587,7 @@ def main(
         "replicasOutsideListing": unlisted,
         "providerNodeSetMatches": not (missing or unlisted) if probe is None else None,
         "checks": checks,
-        "allStrictPoliciesPassed": all(c["strictPolicyPassed"] for c in checks),
+        "allStrictPoliciesPassed": all(strict_platform(c) for c in checks),
         "freshClientChallenge": False,
         "escrowWorkloadVerified": False,
         "authorizesEscrowPayment": False,
@@ -628,10 +618,11 @@ def provider_screen(report: dict, providers: list[dict]) -> dict:
                     "transaction": check["hash"],
                     "verifiedAt": check["verifiedAt"],
                     "quoteSha256": check["sha256"],
-                    "tcbStatus": check["tcbStatus"],
-                    "advisories": check["advisories"],
-                    "pck": check["pck"],
-                    "rejection": check["strictPolicyRejection"],
+                    "tcbStatus": check.get("tcbStatus"),
+                    "advisories": check.get("advisories"),
+                    "pck": check.get("pck"),
+                    "blockingPckFlags": blocking_pck_flags(check),
+                    "rejection": check.get("strictPolicyRejection"),
                 }
             )
         if nodes and all(n["result"] == "pass" for n in nodes):
@@ -691,8 +682,8 @@ if __name__ == "__main__":
         listings = json.loads(oasis(args.network, "rofl", "provider", "list"))
         result = provider_screen(result, listings)
         rejected = not result["candidatesForWorkloadCheck"]
-    elif args.probe:
-        rejected = not all(strict_platform(c) for c in result["checks"])
+    elif "allStrictPoliciesPassed" in result:
+        rejected = not result["allStrictPoliciesPassed"]
     print(json.dumps(result, indent=2))
     if rejected:
         raise SystemExit(2)
