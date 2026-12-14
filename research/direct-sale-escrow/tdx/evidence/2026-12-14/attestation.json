@@ -1,0 +1,128 @@
+{
+  "network": "Sapphire testnet",
+  "provider": "oasis1qp2ens0hsp7gh23wajxa4hpetkdek3swyyulyrmz",
+  "scheduler": "rofl1qrqw99h0f7az3hwt2cl7yeew3wtz0fxunu7luyfg",
+  "appId": "rofl1qpy982ca60fvexe7sduqw6haagz28z3m5y02xgp3",
+  "source": "https://testnet.nexus.oasis.io/v1/sapphire/rofl_apps/rofl1qpy982ca60fvexe7sduqw6haagz28z3m5y02xgp3/instance_transactions",
+  "scope": "Public ROFL registrations from RPC and Nexus. No local consensus verification.",
+  "localMeasurementsAndMarkerMatch": true,
+  "supersededRegistrations": 1,
+  "providerNodesWithoutReplica": null,
+  "replicasOutsideListing": [],
+  "providerNodeSetMatches": null,
+  "checks": [
+    {
+      "round": 20272832,
+      "index": 1,
+      "hash": "714c9494abe737ce41b67d2e1beb6949bb26c91f64ad196c025110014f6cf6b1",
+      "timestamp": "2026-12-14T06:48:38Z",
+      "node": "1owPK3eT21k0ajRG7VfHRgp4JPXobCQtzuglz6ZSJis=",
+      "listedByProvider": true,
+      "rak": "Nkvf7/Ht8n+F20LaLXj9aPgnNLxBnoyDVCJuuReJ55E=",
+      "registrationSignerMatched": true,
+      "machineId": "00000000000007b0",
+      "providerLabelVerified": true,
+      "sha256": "9d8885b36a00cca900b1806640a38295bae6e9aa55c8429e3db0e4bd60ecb32d",
+      "verifiedAt": "2026-12-14T06:58:31.125950+00:00",
+      "intelPcsTcbIssued": "2026-12-14T06:09:20Z",
+      "intelPcsQeIssued": "2026-12-14T05:59:52Z",
+      "signatureVerified": true,
+      "modifiedReportDataRejected": true,
+      "tcbStatus": "UpToDate",
+      "advisories": [],
+      "strictPolicyPassed": false,
+      "strictPolicyRejection": "Verification failed: Dynamic platform is not allowed by policy",
+      "mrtd": "0x3a8a4516f80ddd5eb28f0c2e0f863df85d9b09f5803ef5486a51c64746cf7462267ab7dc4e66f3e850a3888361752de3",
+      "rtmr3": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "authorizesEscrowPayment": false,
+      "testnetDiagnostics": {
+        "pck": {
+          "dynamic_platform": "True",
+          "cached_keys": "True",
+          "smt_enabled": "True"
+        },
+        "trials": [
+          {
+            "allow": [],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Cached keys are not allowed by policy"
+          },
+          {
+            "allow": [
+              "cached_keys"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform",
+              "cached_keys"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: SMT (hyperthreading) is not allowed by policy"
+          },
+          {
+            "allow": [
+              "smt_enabled"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform",
+              "smt_enabled"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Cached keys are not allowed by policy"
+          },
+          {
+            "allow": [
+              "cached_keys",
+              "smt_enabled"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform",
+              "cached_keys",
+              "smt_enabled"
+            ],
+            "passed": true,
+            "rejection": null
+          }
+        ],
+        "matchesTestnetProfile": true,
+        "authorizesEscrowPayment": false
+      },
+      "rakBound": true,
+      "enclaveIdentity": "qKAgX9RuJ0rG9FmlCPg46E4f7XDaQALqqZ9NXWx7WYEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "nodeEndorsementVerified": true,
+      "signedHeight": 35319402,
+      "runtimeSignatureVerified": true,
+      "publicSteam": {
+        "method": "ISteamWebAPIUtil/GetServerInfo/v1",
+        "steamTime": 1797230902,
+        "deploymentChallengeMatched": true,
+        "registrationRuntimeSignatureVerified": true,
+        "registrationHash": "714c9494abe737ce41b67d2e1beb6949bb26c91f64ad196c025110014f6cf6b1",
+        "roles": "Prover and verifier in the same process",
+        "steamTradeVerified": false
+      }
+    }
+  ],
+  "allStrictPoliciesPassed": false,
+  "freshClientChallenge": false,
+  "escrowWorkloadVerified": false,
+  "authorizesEscrowPayment": false
+}

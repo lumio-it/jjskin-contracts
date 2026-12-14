@@ -1,0 +1,125 @@
+{
+  "network": "Sapphire testnet",
+  "provider": "oasis1qp2ens0hsp7gh23wajxa4hpetkdek3swyyulyrmz",
+  "scheduler": "rofl1qrqw99h0f7az3hwt2cl7yeew3wtz0fxunu7luyfg",
+  "appId": "rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4",
+  "source": "https://testnet.nexus.oasis.io/v1/sapphire/rofl_apps/rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4/instance_transactions",
+  "scope": "Public ROFL registrations from RPC and Nexus. No local consensus verification.",
+  "localMeasurementsAndMarkerMatch": true,
+  "supersededRegistrations": 1,
+  "providerNodesWithoutReplica": null,
+  "replicasOutsideListing": [],
+  "providerNodeSetMatches": null,
+  "checks": [
+    {
+      "round": 20275591,
+      "index": 0,
+      "hash": "865cb5458a0fd108ec7997c36e488f679f5fddf8f85a4d2139c7d659cfaf0e38",
+      "timestamp": "2026-12-14T11:09:57Z",
+      "node": "1owPK3eT21k0ajRG7VfHRgp4JPXobCQtzuglz6ZSJis=",
+      "listedByProvider": true,
+      "rak": "4dAvIpM2LYuTfkNZeZSKAt5vzcCZScVusujrMlmzk98=",
+      "registrationSignerMatched": true,
+      "machineId": "00000000000007b2",
+      "providerLabelVerified": true,
+      "sha256": "901f44829a10ad9e307e476f48fe51e89313b453163f17c6680619447ce583b9",
+      "verifiedAt": "2026-12-14T11:13:46.433166+00:00",
+      "intelPcsTcbIssued": "2026-12-14T10:09:28Z",
+      "intelPcsQeIssued": "2026-12-14T10:00:02Z",
+      "signatureVerified": true,
+      "modifiedReportDataRejected": true,
+      "tcbStatus": "UpToDate",
+      "advisories": [],
+      "strictPolicyPassed": false,
+      "strictPolicyRejection": "Verification failed: Dynamic platform is not allowed by policy",
+      "mrtd": "0x3a8a4516f80ddd5eb28f0c2e0f863df85d9b09f5803ef5486a51c64746cf7462267ab7dc4e66f3e850a3888361752de3",
+      "rtmr3": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "authorizesEscrowPayment": false,
+      "testnetDiagnostics": {
+        "pck": {
+          "dynamic_platform": "True",
+          "cached_keys": "True",
+          "smt_enabled": "True"
+        },
+        "trials": [
+          {
+            "allow": [],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Cached keys are not allowed by policy"
+          },
+          {
+            "allow": [
+              "cached_keys"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform",
+              "cached_keys"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: SMT (hyperthreading) is not allowed by policy"
+          },
+          {
+            "allow": [
+              "smt_enabled"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform",
+              "smt_enabled"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Cached keys are not allowed by policy"
+          },
+          {
+            "allow": [
+              "cached_keys",
+              "smt_enabled"
+            ],
+            "passed": false,
+            "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+          },
+          {
+            "allow": [
+              "dynamic_platform",
+              "cached_keys",
+              "smt_enabled"
+            ],
+            "passed": true,
+            "rejection": null
+          }
+        ],
+        "matchesTestnetProfile": true,
+        "authorizesEscrowPayment": false
+      },
+      "rakBound": true,
+      "enclaveIdentity": "dNcIf8zvfXYZOa5bRhtN4nyfiC7Ce0TwKtC88ep4wpYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "nodeEndorsementVerified": true,
+      "signedHeight": 35322166,
+      "runtimeSignatureVerified": true,
+      "testnetVerifier": {
+        "cert": "27fbc8dd036d3bdfaba7c877fb1cd55a3a25dd907a24f146e6db2a5746147e1f",
+        "verifier": "0x0c75f4a5fdb8d7f22f1acbf32b02ca6218bc7eeb",
+        "registrationSignatureVerified": true
+      },
+      "leaseEndsAt": 1797249856
+    }
+  ],
+  "allStrictPoliciesPassed": false,
+  "freshClientChallenge": false,
+  "escrowWorkloadVerified": false,
+  "authorizesEscrowPayment": false
+}

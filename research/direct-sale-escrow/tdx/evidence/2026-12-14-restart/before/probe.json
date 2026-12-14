@@ -1,0 +1,18 @@
+{
+  "kind": "pending-pair",
+  "appId": "rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4",
+  "admin": "oasis1qzsn8xnnnsdgx2qt3p52cgx9rhwctj4lss3he99t",
+  "marker": "2fd9d059866e61f91570bab8da119733",
+  "binarySha256": "82b382d7b8613685f945eee3b948604ddb656ddbaebef2e05f9d8c78568b6d12",
+  "composeSha256": "eb621f979346ca2c6c5c057bb9512646a96f12d3d161ac714a409d4860eb9667",
+  "bundleSha256": "d4aadaf390555a4e9eee1c4460266472ee5c111d8bcdb72bfc40917a807b5240",
+  "machineId": "00000000000007b2",
+  "manifestHash": "c4797c6d57bc67e8fefaac2af496e19687df4474b5e413d7797eef4b6ce817be",
+  "expectedEnclaves": [
+    "lK1RUJKhTSWl3kVSryCINUVKLgekKbf/JUk7P1iMP+IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "dNcIf8zvfXYZOa5bRhtN4nyfiC7Ce0TwKtC88ep4wpYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  ],
+  "updateTx": "60405b651d5caa7952335262d67cb11a05dd33ad1a42c3d37d50954b3d6e827f",
+  "deploymentTx": "60bbf7aa5543d7c85ca7a32cd2a8408afd516d66a1ff3697b706cb4e08eb3dfc",
+  "registrationTx": "c881dcc9bb19c1205bfdff44dc1bfa081260362b87d5da495c6bf77f925976a9"
+}

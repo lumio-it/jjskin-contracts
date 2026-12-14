@@ -1,0 +1,36 @@
+# Public diagnostic binary in the measured stage 2 filesystem. No credentials.
+secrets:
+  public_clock_binary:
+    file: ./steam-clock
+services:
+  probe:
+    image: docker.io/curlimages/curl@sha256:d94d07ba9e7d6de898b6d96c1a072f6f8266c687af78a74f380087a0addf5d17
+    platform: linux/amd64
+    user: "0:0"
+    cap_drop: [ALL]
+    read_only: true
+    volumes:
+      - /run/rofl-appd.sock:/run/rofl-appd.sock
+    secrets:
+      - source: public_clock_binary
+        target: /usr/local/bin/steam-clock
+    environment:
+      PROBE_CHALLENGE: ${PROBE_CHALLENGE}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        echo 'b9265cb68e81ac62ec9e3169d83a9f583773ba3c70d3aab831385f15de5380f4  /usr/local/bin/steam-clock' | sha256sum -c -
+        curl -qfsS --max-time 10 --retry 5 --retry-all-errors --unix-socket /run/rofl-appd.sock http://localhost/rofl/v1/app/id | grep -Fx 'rofl1qpy982ca60fvexe7sduqw6haagz28z3m5y02xgp3'
+        echo 'public clock probe ready'
+        test "$${#PROBE_CHALLENGE}" = 64
+        for attempt in 1 2 3; do
+          if result=$$(/usr/local/bin/steam-clock); then
+            printf '%s\n' "$$result" | grep -Ex '[0-9]{10}-[0-9a-f]{64}'
+            printf '{"probe":"4dd1395f0ee9c007c1ed32fc171b73f8","clock":"%s"}' "$$result" | curl -qfsS --max-time 15 --retry 3 --retry-all-errors --unix-socket /run/rofl-appd.sock -X PUT -H 'Content-Type: application/json' --data-binary @- http://localhost/rofl/v1/metadata
+            echo 'clock receipt submitted'
+            exec sleep 3600
+          fi
+          sleep 8
+        done
+        echo 'public clock probe failed'
+        exit 1

@@ -1,0 +1,7 @@
+[profile.default]
+solc = "0.8.33"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+fs_permissions = [{ access = "read", path = "./test/settlement-vector.json" }]

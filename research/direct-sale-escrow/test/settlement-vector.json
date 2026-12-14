@@ -1,0 +1,60 @@
+{
+  "assets": [
+    13000608791688100839,
+    15661486066206740369
+  ],
+  "buyerSteamId": 15556242258207366352,
+  "cancelled": {
+    "buyerView": true,
+    "evidence": {
+      "observedAt": 1900608197,
+      "offerId": "1131358612037832915",
+      "outcome": 2,
+      "protectionEndsAt": 0,
+      "requestStartedAt": 1900608196,
+      "tradeId": "0",
+      "tradeStartedAt": 0
+    },
+    "items": 2,
+    "orderId": "0x0d07c2db271dc1031b2a162df06aad3272ae82e4541f6b6d5313b9460d458dc7",
+    "outcome": "failed",
+    "proof": "0x5d6402a0fb6c5ffef87b5b578e6c74a2f122128cd4b6ad9138900db2ad1a101148282eae3d1830380557048bf0a1b03e897ec9dfe856f4ad6fcb71eda084d6091b"
+  },
+  "delivery": {
+    "buyerView": false,
+    "evidence": {
+      "observedAt": 1900608197,
+      "offerId": "1131358612037832915",
+      "outcome": 1,
+      "protectionEndsAt": 1900607896,
+      "requestStartedAt": 1900608196,
+      "tradeId": "3831183857835914592",
+      "tradeStartedAt": 1900000060
+    },
+    "items": 2,
+    "orderId": "0x0d07c2db271dc1031b2a162df06aad3272ae82e4541f6b6d5313b9460d458dc7",
+    "outcome": "delivered",
+    "proof": "0x654eb97d3d2795e4a19f0278721d65972f9eb88518f00419af4925e90b98fa013fcf19c07bbb703738deec453eadb662132a67f0fc0f01e2f10b278a6cac1e3e1b"
+  },
+  "offer": 1131358612037832915,
+  "orderId": "0x0d07c2db271dc1031b2a162df06aad3272ae82e4541f6b6d5313b9460d458dc7",
+  "pending": "0x10176198796bc3fbee39cab9c450dede1607f49dc6c0770faa6edbba5c45baad77515045eaa5df4f9645a3f0f66cc4e7dbb1e2be325d7b0957891e1fc292231c1b",
+  "reversal": {
+    "buyerView": true,
+    "evidence": {
+      "observedAt": 1900608197,
+      "offerId": "1131358612037832915",
+      "outcome": 3,
+      "protectionEndsAt": 0,
+      "requestStartedAt": 1900608196,
+      "tradeId": "3831183857835914592",
+      "tradeStartedAt": 1900000060
+    },
+    "items": 2,
+    "orderId": "0x0d07c2db271dc1031b2a162df06aad3272ae82e4541f6b6d5313b9460d458dc7",
+    "outcome": "reversed",
+    "proof": "0xaed026d7d8ae167265ad27e746551a635f065f89204fa0a9854ed65ec232dc671fedc01930a4e566af2d18791557606bc3a2c05ce48072c3959bc3528d547d471c"
+  },
+  "sellerSteamId": 17093767359559473413,
+  "verifier": "0xdb2430b4e9ac14be6554d3942822be74811a1af9"
+}

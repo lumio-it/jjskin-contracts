@@ -1,0 +1,52 @@
+{
+  "network": "Oasis Sapphire testnet",
+  "chainId": 23295,
+  "probe": "0xA1d00c06d99d128804B29803bDB90852B3263b87",
+  "signer": "0x0c75f4a5fdb8d7f22f1acbf32b02ca6218bc7eeb",
+  "token": "0x9c230041e6d2B303d3737Fc29F314463aFCA7097",
+  "escrow": "0x28573590AB8107920212D8794A4Ef6518a1eF101",
+  "verifier": "0x9c7b0AB63A1CBac4Bb9c47042DBD12567342D9dB",
+  "orderId": "0xeb3e6fe12faa6cd563eb212adc47044a6ac7d668e9f2f572fa1a51415cdb2f84",
+  "tokenSymbol": "fUSDC",
+  "amount": 1000000,
+  "decimals": 6,
+  "buyer": "0xeac7F0c8C7B42145c2Cb6e95e5DC0aD7C45eb920",
+  "seller": "0xE36249c8ABD3a7e1155704Ab9806a3922CB7730c",
+  "steam": {
+    "state": "pending",
+    "items": 1,
+    "started": 1797246422,
+    "observed": 1797246465
+  },
+  "settlement": "mutual refund",
+  "actions": [
+    {
+      "action": "deploy",
+      "hash": "0x8468cf4525a31eddaf17d4bbe3044ee01bb59ea43f786a999b0be7279feab525",
+      "block": 20275558,
+      "gasUsed": 2693236,
+      "inputHash": "0x9cdaf79af8c5a27bd90a5da9fc50418a1821dcbbdfe2b662af9fbb0c85a7b9f4"
+    },
+    {
+      "action": "approve",
+      "hash": "0x604f273d7b99a7e065caa41f89ac3db51de3b25ac8c3a3e9a4c2378b17945885",
+      "block": 20275570,
+      "gasUsed": 47128,
+      "inputHash": "0x32e90e9813ec1e182185e190b8b1cdf86f4672f8585b2808e7aec67e07c75a6d"
+    },
+    {
+      "action": "fundAndBind",
+      "hash": "0x716c1ad9ce9ca283d6aea4c1df3806caeae523e042e382d396f7a787bb167539",
+      "block": 20275572,
+      "gasUsed": 198927,
+      "inputHash": "0x986801682b6dd006d4f1328253a38723b5fe22204511165a3967dcdfba54c978"
+    },
+    {
+      "action": "resolveByAgreement",
+      "hash": "0x6d6e3cc6e811650b7561da382e8abdc27c18673978fd90923a6a2b3862288990",
+      "block": 20275652,
+      "gasUsed": 77981,
+      "inputHash": "0x58219fc6d284921b2b8056fe03e215a7dea2a44afc39e94f4c54e59f16e82acc"
+    }
+  ]
+}

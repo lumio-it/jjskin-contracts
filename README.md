@@ -1,6 +1,10 @@
 # JJSKIN Smart Contracts
 
-Solidity smart contracts for the [JJSKIN](https://jjskin.com) CS2 skin marketplace. Trustless escrow trading with USDC on Arbitrum One.
+> **[Direct Steam escrow research](research/direct-sale-escrow/README.md)** · [Verify the TDX run](research/direct-sale-escrow/tdx/README.md)
+>
+> On Sapphire testnet a new rental registered the same signing address and a fresh TLS certificate. The host failed strict platform checks. The run stopped before any Steam read or escrow payment.
+
+The following sections document the historical [JJSKIN](https://jjskin.com) marketplace contracts on Arbitrum One. The direct escrow research has separate test contracts and license identifiers.
 
 ## Deployed Contracts (Arbitrum One)
 
