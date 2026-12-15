@@ -1,0 +1,96 @@
+{
+  "network": "Sapphire testnet",
+  "scheduler": "rofl1qrqw99h0f7az3hwt2cl7yeew3wtz0fxunu7luyfg",
+  "source": "https://testnet.nexus.oasis.io/v1/sapphire/rofl_apps/rofl1qrqw99h0f7az3hwt2cl7yeew3wtz0fxunu7luyfg/instance_transactions",
+  "scope": "Scheduler screening only. Reverify the rented workload and signer.",
+  "providers": [
+    {
+      "provider": "oasis1qp2ens0hsp7gh23wajxa4hpetkdek3swyyulyrmz",
+      "nodes": [
+        {
+          "node": "bOlqho9R3JHP64kJk+SfMxZt5fNkYWf6gdhErWlY60E=",
+          "result": "rejected",
+          "transaction": "0c934ac4bff9579ce89fccc937f15f8ac68884b866ca13be5d2a25889c5ee94c",
+          "verifiedAt": "2026-12-14T14:27:39.907481+00:00",
+          "quoteSha256": "796b3e42c07be334880c288e1ffd977a07960320a736bb129483e009433de457",
+          "tcbStatus": "UpToDate",
+          "advisories": [],
+          "pck": {
+            "dynamic_platform": "True",
+            "cached_keys": "True",
+            "smt_enabled": "True"
+          },
+          "blockingPckFlags": [
+            "dynamic_platform",
+            "cached_keys",
+            "smt_enabled"
+          ],
+          "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+        },
+        {
+          "node": "1owPK3eT21k0ajRG7VfHRgp4JPXobCQtzuglz6ZSJis=",
+          "result": "rejected",
+          "transaction": "d58704337624bedf96678cd1172feadf492273e36329a096b46afc4859252a12",
+          "verifiedAt": "2026-12-14T14:27:43.235654+00:00",
+          "quoteSha256": "cfb8c4b890b1a3e7cd880e1f38ee435366ffbb82c8ed78474e8639ef80a8869f",
+          "tcbStatus": "UpToDate",
+          "advisories": [],
+          "pck": {
+            "dynamic_platform": "True",
+            "cached_keys": "True",
+            "smt_enabled": "True"
+          },
+          "blockingPckFlags": [
+            "dynamic_platform",
+            "cached_keys",
+            "smt_enabled"
+          ],
+          "rejection": "Verification failed: Dynamic platform is not allowed by policy"
+        }
+      ]
+    },
+    {
+      "provider": "oasis1qqw74ezqygseg32e7jq9tl637q7aa4h7qsssmwp3",
+      "nodes": [
+        {
+          "node": "mXsy6XlJlEK5vJwEfyqRWZLVN5Ss4QpwI6h124IDjjw=",
+          "result": "unknown"
+        }
+      ]
+    },
+    {
+      "provider": "oasis1qrfeadn03ljm0kfx8wx0d5zf6kj79pxqvv0dukdm",
+      "nodes": [
+        {
+          "node": "ULUybf1RbPkDWUT/m/qPKT+f6WOtnZyiugDM4R6Nfm8=",
+          "result": "unknown"
+        }
+      ]
+    },
+    {
+      "provider": "oasis1qrpptdcpsxvxn3re0cg3f6hfy0kyfujnz5ex7vgn",
+      "nodes": []
+    },
+    {
+      "provider": "oasis1qrxhk2aqwq7g5fq85a89yv2khdgn2wzccqhg2sal",
+      "nodes": [
+        {
+          "node": "5MsgQwijUlpH9+0Hbyors5jwmx7tTmKMA4c9leV3prI=",
+          "result": "unknown"
+        }
+      ]
+    },
+    {
+      "provider": "oasis1qzhwsqmckwf6y3m4z8xslsm48c40zcz6typpppkm",
+      "nodes": [
+        {
+          "node": "B3ZgjzUGEVuelb9QUbw636gTweLdwybHxexEtVmVVV0=",
+          "result": "unknown"
+        }
+      ]
+    }
+  ],
+  "candidatesForWorkloadCheck": [],
+  "escrowWorkloadVerified": false,
+  "authorizesEscrowPayment": false
+}

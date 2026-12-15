@@ -1,0 +1,28 @@
+{
+  "indexed": {
+    "body": {
+      "id": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        179
+      ],
+      "provider": "oasis1qp2ens0hsp7gh23wajxa4hpetkdek3swyyulyrmz"
+    },
+    "round": 20278207,
+    "timestamp": "2026-12-14T15:18:15Z",
+    "tx_hash": "c7fb7b96ef34550aa7144bbf519e077947a9cb18a2cf3b2c0136e7e1f6bf7099",
+    "tx_index": 0,
+    "type": "roflmarket.instance_removed"
+  },
+  "runtimeEvent": {
+    "code": 8,
+    "data": "gaJiaWRIAAAAAAAAB7NocHJvdmlkZXJVAFWZwfeAfIuqLuyN2tw5XZubRg4h",
+    "module": "roflmarket",
+    "tx_hash": "c7fb7b96ef34550aa7144bbf519e077947a9cb18a2cf3b2c0136e7e1f6bf7099"
+  }
+}

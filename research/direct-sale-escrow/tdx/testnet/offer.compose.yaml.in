@@ -1,0 +1,30 @@
+# Public diagnostic binary in the measured stage 2 filesystem. No credentials.
+secrets:
+  public_verifier_binary:
+    file: ./offer-verifier
+services:
+  probe:
+    image: docker.io/curlimages/curl@sha256:d94d07ba9e7d6de898b6d96c1a072f6f8266c687af78a74f380087a0addf5d17
+    platform: linux/amd64
+    user: "0:0"
+    cap_drop: [ALL]
+    read_only: true
+    volumes:
+      - /run/rofl-appd.sock:/run/rofl-appd.sock
+    secrets:
+      - source: public_verifier_binary
+        target: /usr/local/bin/offer-verifier
+    ports: ["8443:8443"]
+    annotations:
+      net.oasis.proxy.ports.8443.mode: passthrough
+      net.oasis.proxy.ports.8443.timeout_rw: 300
+      net.oasis.proxy.ports.8443.timeout_connection: 360
+    environment:
+      CLIENT_PUB: "@CLIENT_PUB@"
+      BUILD_MARKER: "@MARKER@"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        echo '@BINARY_SHA256@  /usr/local/bin/offer-verifier' | sha256sum -c -
+        curl -qfsS --max-time 10 --retry 5 --retry-all-errors --unix-socket /run/rofl-appd.sock http://localhost/rofl/v1/app/id | grep -Fx '@APP_ID@'
+        exec /usr/local/bin/offer-verifier

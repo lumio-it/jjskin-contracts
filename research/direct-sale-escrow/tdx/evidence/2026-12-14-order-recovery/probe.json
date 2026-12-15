@@ -1,0 +1,25 @@
+{
+  "kind": "pending-pair",
+  "appId": "rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4",
+  "admin": "oasis1qzsn8xnnnsdgx2qt3p52cgx9rhwctj4lss3he99t",
+  "marker": "92055fb46fdf4188d8d07e48ba557cc1",
+  "binarySha256": "6859eb8d2913a7678b40ef07306d576d3be16e247462b5afba2bc43b2cc6e18e",
+  "composeSha256": "9ad29df2901ec7f3c96fcc818b71a7bb5a8de5094282050a8f94861a36531236",
+  "bundleSha256": "d7a59b894d733ab1112097e6ae402d7f98bd6e75fd2df94363a68863b465e1bf",
+  "machineId": "00000000000007b5",
+  "manifestHash": "9983eb732e11b2117719b6a3894be8edc47055eea6e443b01f3fce157f6fc0d7",
+  "expectedEnclaves": [
+    "kwJa6RyJMsxv1ycihh+YzOBkn7oN/kCGm5rUlRWvVdAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "FBpppQENBqv0nz9thTROmJDgRFnNpHKceOrTgAGpB+4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  ],
+  "updateTx": "4929b493e282a5bd09bb900ad8a95e90931ef5ccae3087c6ec57b23d503ba58e",
+  "deploymentTx": "b15f91c5cb900f43483757c52cb5c18677b1c00e3d6e5b8febd80e8266ba827e",
+  "deploymentMethod": "roflmarket.InstanceExecuteCmds",
+  "rentalTx": "9e36fe6a32c823263ee0dba2b79c76f8dee41f0ed32f827a27311b025eec3e72",
+  "registrationTx": "f5725e708b45879e2e2f418e378c262db9eed185e1152e5cced06d24b4335d2c",
+  "supersededReceipts": {
+    "expired": "6991d87f2f6a704a5344e0e92a097e4943d5928ed857ce50497771ed38be3cf8",
+    "pre-upgrade": "1cd054eb9207436932cefaa38c3066060ba2fbeae72d896c165866d982096e0d"
+  },
+  "expiredMachineId": "00000000000007b3"
+}

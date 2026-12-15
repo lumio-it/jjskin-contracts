@@ -1,0 +1,47 @@
+{
+  "scope": "Sapphire testnet archive. Verify the escrow refund separately.",
+  "machineIds": [
+    "00000000000007b3",
+    "00000000000007b5"
+  ],
+  "sameProviderNode": false,
+  "rounds": [
+    20277892,
+    20278086,
+    20278103
+  ],
+  "signedHeights": [
+    35324240,
+    35324685
+  ],
+  "registeredSigner": "0x0c75f4a5fdb8d7f22f1acbf32b02ca6218bc7eeb",
+  "newCertificateAndRuntimeKeys": true,
+  "certificateSha256": "8d814bcf2597c7b400a39e9d22c4cdc28a8f71afdf37e8a1ef2f937449b08dbf",
+  "testnetPolicy": "sapphire-testnet-v1",
+  "testnetPoliciesPassed": [
+    true,
+    true
+  ],
+  "strictPoliciesPassed": [
+    false,
+    false
+  ],
+  "blockingPckFlags": [
+    [
+      "dynamic_platform",
+      "cached_keys",
+      "smt_enabled"
+    ],
+    [
+      "dynamic_platform",
+      "cached_keys",
+      "smt_enabled"
+    ]
+  ],
+  "pck": {
+    "dynamic_platform": "True",
+    "cached_keys": "True",
+    "smt_enabled": "True"
+  },
+  "authorizesEscrowPayment": false
+}

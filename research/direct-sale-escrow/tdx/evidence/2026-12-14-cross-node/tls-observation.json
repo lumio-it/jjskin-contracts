@@ -1,0 +1,10 @@
+{
+  "host": "p8443.m1973.opf-testnet-rofl-9.rofl.app",
+  "registration": "82acbadbec5832ebdf7cfc217b97cfd21dc7c2db517b86082f8ebf5917b4374f",
+  "verifier": "0x0c75f4a5fdb8d7f22f1acbf32b02ca6218bc7eeb",
+  "observedAt": "2026-12-14T15:27:38.752Z",
+  "sha256": "8d814bcf2597c7b400a39e9d22c4cdc28a8f71afdf37e8a1ef2f937449b08dbf",
+  "protocol": "TLSv1.3",
+  "greetingBytes": 32,
+  "applicationBytesSent": 0
+}

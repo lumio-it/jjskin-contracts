@@ -1,0 +1,84 @@
+{
+  "network": "Sapphire testnet",
+  "provider": "oasis1qp2ens0hsp7gh23wajxa4hpetkdek3swyyulyrmz",
+  "scheduler": "rofl1qrqw99h0f7az3hwt2cl7yeew3wtz0fxunu7luyfg",
+  "appId": "rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4",
+  "source": "https://testnet.nexus.oasis.io/v1/sapphire/rofl_apps/rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4/instance_transactions",
+  "scope": "Public ROFL registrations from RPC and Nexus. No local consensus verification.",
+  "localMeasurementsAndMarkerMatch": true,
+  "supersededRegistrations": 1,
+  "providerNodesWithoutReplica": null,
+  "replicasOutsideListing": [],
+  "providerNodeSetMatches": null,
+  "checks": [
+    {
+      "round": 20278103,
+      "index": 0,
+      "hash": "82acbadbec5832ebdf7cfc217b97cfd21dc7c2db517b86082f8ebf5917b4374f",
+      "timestamp": "2026-12-14T15:08:26Z",
+      "node": "bOlqho9R3JHP64kJk+SfMxZt5fNkYWf6gdhErWlY60E=",
+      "listedByProvider": true,
+      "rak": "aDAnuml+kkrJDOjkaobfCfwzz5J+5YsJCF7KwHHl+ZI=",
+      "registrationSignerMatched": true,
+      "machineId": "00000000000007b5",
+      "providerLabelVerified": true,
+      "sha256": "df35d8c4232f987962aa721b341147e23873bc6a89705010c543a17510e86870",
+      "verifiedAt": "2026-12-14T15:27:40.730537+00:00",
+      "intelPcsTcbIssued": "2026-12-14T15:12:07Z",
+      "intelPcsQeIssued": "2026-12-14T15:00:04Z",
+      "signatureVerified": true,
+      "modifiedReportDataRejected": true,
+      "tcbStatus": "UpToDate",
+      "advisories": [],
+      "pck": {
+        "dynamic_platform": "True",
+        "cached_keys": "True",
+        "smt_enabled": "True"
+      },
+      "strictPolicyPassed": false,
+      "strictPolicyRejection": "Verification failed: Dynamic platform is not allowed by policy",
+      "mrtd": "0x3a8a4516f80ddd5eb28f0c2e0f863df85d9b09f5803ef5486a51c64746cf7462267ab7dc4e66f3e850a3888361752de3",
+      "rtmr3": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "authorizesEscrowPayment": false,
+      "blockingPckFlags": [
+        "dynamic_platform",
+        "cached_keys",
+        "smt_enabled"
+      ],
+      "strictPlatformPassed": false,
+      "testnetPolicy": {
+        "name": "sapphire-testnet-v1",
+        "passed": true,
+        "rejection": null
+      },
+      "rakBound": true,
+      "enclaveIdentity": "dNcIf8zvfXYZOa5bRhtN4nyfiC7Ce0TwKtC88ep4wpYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "nodeEndorsementVerified": true,
+      "signedHeight": 35324685,
+      "runtimeSignatureVerified": true,
+      "testnetVerifier": {
+        "cert": "8d814bcf2597c7b400a39e9d22c4cdc28a8f71afdf37e8a1ef2f937449b08dbf",
+        "verifier": "0x0c75f4a5fdb8d7f22f1acbf32b02ca6218bc7eeb",
+        "registrationSignatureVerified": true
+      },
+      "leaseEndsAt": 1797264403,
+      "proxyDomain": "opf-testnet-rofl-9.rofl.app",
+      "expiredLease": {
+        "machineId": "00000000000007b3",
+        "registration": "6991d87f2f6a704a5344e0e92a097e4943d5928ed857ce50497771ed38be3cf8",
+        "paidUntil": 1797260101.0,
+        "removalRound": 20278207,
+        "replacedAt": 1797260803,
+        "sameProviderNode": false,
+        "sameRegisteredSigner": true
+      }
+    }
+  ],
+  "platformPolicy": "sapphire-testnet-v1",
+  "previousRegistrationPassed": true,
+  "allStrictPoliciesPassed": false,
+  "selectedPolicyPassed": true,
+  "freshClientChallenge": false,
+  "escrowWorkloadVerified": false,
+  "authorizesEscrowPayment": false
+}

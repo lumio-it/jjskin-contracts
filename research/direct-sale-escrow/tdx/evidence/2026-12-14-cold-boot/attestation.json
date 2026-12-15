@@ -1,0 +1,60 @@
+{
+  "network": "Sapphire testnet",
+  "provider": "oasis1qp2ens0hsp7gh23wajxa4hpetkdek3swyyulyrmz",
+  "scheduler": "rofl1qrqw99h0f7az3hwt2cl7yeew3wtz0fxunu7luyfg",
+  "appId": "rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4",
+  "source": "https://testnet.nexus.oasis.io/v1/sapphire/rofl_apps/rofl1qq3t93et7cpca3wka3fxdflkrhqzyfacnqu95yp4/instance_transactions",
+  "scope": "Public ROFL registrations from RPC and Nexus. No local consensus verification.",
+  "localMeasurementsAndMarkerMatch": true,
+  "supersededRegistrations": 0,
+  "providerNodesWithoutReplica": null,
+  "replicasOutsideListing": [],
+  "providerNodeSetMatches": null,
+  "checks": [
+    {
+      "round": 20277350,
+      "index": 0,
+      "hash": "47c694060e8ffedf4a9e0f0cdca1adb3981b2b63bb3873785e7a92e8a7d69291",
+      "timestamp": "2026-12-14T13:57:00Z",
+      "node": "1owPK3eT21k0ajRG7VfHRgp4JPXobCQtzuglz6ZSJis=",
+      "listedByProvider": true,
+      "rak": "EX40CJwdnFSXu7dhu9ZWtiKwUjBeer2M2WswJpdRE2A=",
+      "registrationSignerMatched": true,
+      "machineId": "00000000000007b3",
+      "providerLabelVerified": true,
+      "sha256": "9cc8e8b3a90dab467894f3f41f8ebf429f45e91659118e83068c2468397c948d",
+      "verifiedAt": "2026-12-14T13:57:19.742535+00:00",
+      "intelPcsTcbIssued": "2026-12-14T13:09:48Z",
+      "intelPcsQeIssued": "2026-12-14T13:00:03Z",
+      "signatureVerified": true,
+      "modifiedReportDataRejected": true,
+      "tcbStatus": "UpToDate",
+      "advisories": [],
+      "pck": {
+        "dynamic_platform": "True",
+        "cached_keys": "True",
+        "smt_enabled": "True"
+      },
+      "strictPolicyPassed": false,
+      "strictPolicyRejection": "Verification failed: Dynamic platform is not allowed by policy",
+      "mrtd": "0x3a8a4516f80ddd5eb28f0c2e0f863df85d9b09f5803ef5486a51c64746cf7462267ab7dc4e66f3e850a3888361752de3",
+      "rtmr3": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "authorizesEscrowPayment": false,
+      "rakBound": true,
+      "enclaveIdentity": "dNcIf8zvfXYZOa5bRhtN4nyfiC7Ce0TwKtC88ep4wpYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "nodeEndorsementVerified": true,
+      "signedHeight": 35323927,
+      "runtimeSignatureVerified": true,
+      "testnetVerifier": {
+        "cert": "8cd68c1ec475e1807146d1caf563a2da90186cec0ffdecfec306c311408cdd35",
+        "verifier": "0x0c75f4a5fdb8d7f22f1acbf32b02ca6218bc7eeb",
+        "registrationSignatureVerified": true
+      },
+      "leaseEndsAt": 1797260101
+    }
+  ],
+  "allStrictPoliciesPassed": false,
+  "freshClientChallenge": false,
+  "escrowWorkloadVerified": false,
+  "authorizesEscrowPayment": false
+}

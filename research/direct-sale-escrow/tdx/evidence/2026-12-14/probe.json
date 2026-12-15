@@ -1,0 +1,23 @@
+{
+  "appId": "rofl1qpy982ca60fvexe7sduqw6haagz28z3m5y02xgp3",
+  "admin": "oasis1qq0lg8z68jeuepylmsdxv8pefnnq53d705xn54vj",
+  "expectedEnclaves": [
+    "FuXKJ6RP5sudH6J7pq232qcJR0yVnuAVrt0SMCcwZesAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "qKAgX9RuJ0rG9FmlCPg46E4f7XDaQALqqZ9NXWx7WYEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  ],
+  "marker": "4dd1395f0ee9c007c1ed32fc171b73f8",
+  "bundleSha256": "993273e1fe8f151ad220b5446314ab4ca7f1db3cdb7f30cb3547a95fa48f57a2",
+  "composeSha256": "3fef60667564ed61ddaad8685188cd6148f8c048f3b51d78890b86471a70415f",
+  "machineId": "00000000000007b0",
+  "manifestHash": "37f15042c71db89f8c6bbfba881b9fd4e2f64359e5689a50a4f00de21a412c7e",
+  "binarySha256": "b9265cb68e81ac62ec9e3169d83a9f583773ba3c70d3aab831385f15de5380f4",
+  "clockChallenge": "6a2308f458a0ab355a3cb933772301b43eecc643ddd9a76d82dc3e3b8a171912",
+  "challengeIssuedAt": 1797230757,
+  "challengeTx": "db1b17bccc8548c00bc764039d87e24e227f60e5b2793ae2db3e3848342c7a6f",
+  "deploymentTx": "0f840a9e771b38442ae8ad234711827febd5e11728d82b9a1a72c8de7abce5bc",
+  "superseded": {
+    "rak": "n2KJn6HkR5FgZ4THn3QyKKOlCmSDgUPZtsG5DR91CdY=",
+    "marker": "7e43078b9c28d75683fb3a97baa6bf3d"
+  },
+  "registrationTx": "714c9494abe737ce41b67d2e1beb6949bb26c91f64ad196c025110014f6cf6b1"
+}

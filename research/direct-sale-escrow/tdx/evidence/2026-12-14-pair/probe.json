@@ -1,0 +1,30 @@
+{
+  "kind": "pending-pair",
+  "appId": "rofl1qpy982ca60fvexe7sduqw6haagz28z3m5y02xgp3",
+  "admin": "oasis1qq0lg8z68jeuepylmsdxv8pefnnq53d705xn54vj",
+  "marker": "4db6492ccc2564160b17b7dcade3a8f1",
+  "binarySha256": "2ea399a6912bbb1fe463cf2dd3f637c37279d73c281208feabf6476f5dc96a82",
+  "composeSha256": "4cccc0e5b0548a675cc860cd0d3d94f950997fd248be86151161c6ddcb80e349",
+  "bundleSha256": "f7573edc9c91d3555e182b7941b9ab81386173577f26cee7bef0525a046c7340",
+  "machineId": "00000000000007b1",
+  "manifestHash": "8c6d5d20c44cd00978a318fbc957c6717e153348bf9db8232bcd6d4b7725b1b4",
+  "expectedEnclaves": [
+    "DTJUTbxdDjRNPa5vjYwnLwSHQWjq4SPnNVYDDHmE9MoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    "9UUVhIze19Kid2bj/DaHWlXvbOpN0qzLMei7cWNGIS8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  ],
+  "updateTx": "465456c76e759e205523a885aeae952a491379a3f699f92b243472a30b70a98e",
+  "deploymentTx": "38c5a550e301da96ba04780af8c86abac9238daf853cf83bfbfd24ecfc378bd5",
+  "previous": [
+    {
+      "rak": "Nkvf7/Ht8n+F20LaLXj9aPgnNLxBnoyDVCJuuReJ55E=",
+      "node": "1owPK3eT21k0ajRG7VfHRgp4JPXobCQtzuglz6ZSJis=",
+      "marker": "4dd1395f0ee9c007c1ed32fc171b73f8"
+    },
+    {
+      "rak": "n2KJn6HkR5FgZ4THn3QyKKOlCmSDgUPZtsG5DR91CdY=",
+      "node": "1owPK3eT21k0ajRG7VfHRgp4JPXobCQtzuglz6ZSJis=",
+      "marker": "7e43078b9c28d75683fb3a97baa6bf3d"
+    }
+  ],
+  "registrationTx": "e3dc51d85c9c0cd8b432dfaf574ec3ed66612c34728a9c0a36af1e75b4424082"
+}

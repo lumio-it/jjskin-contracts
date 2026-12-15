@@ -1,6 +1,10 @@
 # JJSKIN Smart Contracts
 
-Solidity smart contracts for the [JJSKIN](https://jjskin.com) CS2 skin marketplace. Trustless escrow trading with USDC on Arbitrum One.
+> **[Direct Steam escrow research](research/direct-sale-escrow/README.md)** · [Cross-node TDX evidence](research/direct-sale-escrow/tdx/testnet-policy.md)
+>
+> A replacement Oasis node [signed two challenges for an earlier order](research/direct-sale-escrow/tdx/order-recovery.md). The deployed Sapphire testnet verifier accepted both signatures for recovery and rejected them for settlement. The node failed strict policy. The order had already been refunded.
+
+The following sections document the historical [JJSKIN](https://jjskin.com) marketplace contracts on Arbitrum One. The direct escrow research has separate test contracts and license identifiers.
 
 ## Deployed Contracts (Arbitrum One)
 

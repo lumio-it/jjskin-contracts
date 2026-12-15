@@ -1,0 +1,38 @@
+[
+  {
+    "time": "2026-12-14T06:48:01.745050629Z",
+    "message": "initial registration completed"
+  },
+  {
+    "time": "2026-12-14T06:48:13.107277042Z",
+    "message": "KMS service initialized"
+  },
+  {
+    "time": "2026-12-14T06:48:16.293328435Z",
+    "message": "starting containers"
+  },
+  {
+    "time": "2026-12-14T06:48:18.559363892Z",
+    "message": "everything is up and running"
+  },
+  {
+    "time": "2026-12-14T06:48:21.55330558Z",
+    "message": "[probe] | /usr/local/bin/steam-clock: OK"
+  },
+  {
+    "time": "2026-12-14T06:48:21.5569373Z",
+    "message": "[probe] | rofl1qpy982ca60fvexe7sduqw6haagz28z3m5y02xgp3"
+  },
+  {
+    "time": "2026-12-14T06:48:21.559678395Z",
+    "message": "[probe] | public clock probe ready"
+  },
+  {
+    "time": "2026-12-14T06:48:23.319371193Z",
+    "message": "[probe] | 1797230902-baeca179934449bb04f1499d534f09f61edb132f23ca41710dd05aca2cb98b10"
+  },
+  {
+    "time": "2026-12-14T06:48:23.324254495Z",
+    "message": "[probe] | clock receipt submitted"
+  }
+]

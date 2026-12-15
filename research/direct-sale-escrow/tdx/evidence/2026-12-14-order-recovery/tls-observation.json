@@ -1,0 +1,8 @@
+{
+  "observedAt": "2026-12-14T15:58:33.571Z",
+  "machineId": "00000000000007b5",
+  "sha256": "81caef81b4339a81d21ec0d64c1b9a2d0612b225526bdeb6b60b98621b413a34",
+  "protocol": "TLSv1.3",
+  "greetingBytes": 32,
+  "applicationBytesSent": 0
+}
