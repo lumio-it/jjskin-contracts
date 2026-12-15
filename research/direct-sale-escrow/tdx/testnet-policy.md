@@ -61,6 +61,6 @@ uv run --no-project script/check-oasis.py --network testnet --testnet-policy \
 
 Omit `--previous-lease` for a first deployment. Use `--previous-boot` only for a restart of the same lease. Omit `--testnet-policy` to require strict checks. The opt-in is unavailable on mainnet.
 
-## What remains unverified
+## Can the new node sign for an earlier order?
 
-The [test adapter](../test/SapphireProbe.sol) trusts a fixed signer. It does not verify hardware evidence on chain. A live TLS challenge authenticates the connection and does not establish possession of the settlement key. The next test needs a fresh signed statement for an existing funded order after a node change. Independent operator recovery, availability throughout Steam trade protection and real USDC settlement remain open.
+In a [separate run on the replacement machine](order-recovery.md), an updated verifier signed two challenges for an earlier order. The [test adapter](../test/SapphireProbe.sol) accepted both recovery digests and rejected both signatures for settlement. It trusts a fixed signer and checks no hardware evidence on chain. Independent operator recovery, availability throughout Steam trade protection and real USDC settlement remain open.

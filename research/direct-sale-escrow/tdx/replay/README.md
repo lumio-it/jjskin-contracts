@@ -1,6 +1,6 @@
 # Steam escrow on Sapphire testnet
 
-[Cross-node comparison](../testnet-policy.md) · [Earlier rental](../README.md) · [Review the escrow](../../README.md)
+[Verify recovery signatures](../order-recovery.md) · [Cross-node comparison](../testnet-policy.md) · [Earlier rental](../README.md) · [Review the escrow](../../README.md)
 
 Two runs used a real pending Steam request and separate test contracts. The [second run](#restart-with-a-funded-order) tested recovery with 1 fUSDC in escrow. Both runs ended in a cooperative refund. The item stayed with the seller.
 

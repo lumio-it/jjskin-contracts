@@ -29,3 +29,8 @@ jobs:
       - name: Check signed registrations, archived Intel quote and provider selection
         run: |
           "$RUNNER_TEMP/tools/bin/uv" run --no-project --python 3.12 script/test-oasis.py
+      - name: Verify both order recovery signatures against the archived certificate
+        working-directory: research/direct-sale-escrow/tdx/replay
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test recovery.test.mjs

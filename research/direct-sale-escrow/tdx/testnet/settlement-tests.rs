@@ -67,6 +67,56 @@ fn recover(input: Value, identity: &Identity) -> anyhow::Result<Binding> {
 }
 
 #[test]
+fn recovery_receipt_binds_the_original_order_challenge_and_new_certificate() {
+    let (bound, digest) = binding();
+    let identity = Identity::fixture(0x66, 0x55);
+    let original = funding(&bound, &signature(&identity.signer, &digest).unwrap());
+    let request = json!({"recover":original,"challenge": "a1".repeat(32)});
+    let check = |input: Value, cert: Word, app: &Identity| -> anyhow::Result<Value> {
+        let Request::Recover(request) = serde_json::from_value(input)? else {
+            anyhow::bail!("wrong operation")
+        };
+        request.receipt(app, cert)
+    };
+    let cert = [0xb2; 32];
+    let receipt = check(request.clone(), cert, &identity).unwrap();
+    assert_eq!(
+        receipt["orderId"],
+        "0x0d07c2db271dc1031b2a162df06aad3272ae82e4541f6b6d5313b9460d458dc7"
+    );
+    assert_eq!(receipt["challenge"], format!("0x{}", "a1".repeat(32)));
+    assert_eq!(
+        receipt["certificateSha256"],
+        format!("0x{}", "b2".repeat(32))
+    );
+    assert_eq!(receipt.as_object().unwrap().len(), 4);
+    let sig = receipt["recoverySignature"].as_str().unwrap();
+    assert_eq!(sig.len(), 132);
+    assert_ne!(
+        sig,
+        check(request.clone(), [0xc3; 32], &identity).unwrap()["recoverySignature"]
+    );
+    let other = json!({"recover":original,"challenge":"c3".repeat(32)});
+    assert_ne!(
+        sig,
+        check(other, cert, &identity).unwrap()["recoverySignature"]
+    );
+    for key in [Identity::fixture(0x65, 0x55), Identity::fixture(0x66, 0x54)] {
+        assert!(check(request.clone(), cert, &key).is_err());
+    }
+    for bad in [
+        json!({"recover":original,"challenge":"00".repeat(32)}),
+        json!({"recover":original,"challenge":"ab"}),
+        json!({"recover":original,"challenge":"ab".repeat(32),"outcome":1}),
+    ] {
+        assert!(check(bad, cert, &identity).is_err());
+    }
+    let mut altered = request;
+    altered["recover"]["intent"]["offer"] = json!("13");
+    assert!(check(altered, cert, &identity).is_err());
+}
+
+#[test]
 fn recovery_rejects_changed_terms_missing_or_wrong_keys_and_wrong_offer() {
     let (bound, statement) = binding();
     let identity = Identity::fixture(0x66, 0x55);

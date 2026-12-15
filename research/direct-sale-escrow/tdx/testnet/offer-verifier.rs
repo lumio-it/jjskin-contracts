@@ -57,6 +57,13 @@ async fn publish(metadata: String) -> Result<()> {
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Request {
+    Recover(recovery::Recovery),
+    Observe(Observation),
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Observation {
     Pending(pending::Intent),
     Read(Read),
 }
@@ -99,6 +106,7 @@ async fn session(
     tls: &TlsAcceptor,
     identity: &Identity,
     client: &VerifyingKey,
+    certificate: pending::Word,
 ) -> Result<()> {
     conn.set_nodelay(true)?;
     let mut socket = tls.accept(conn).await?;
@@ -112,44 +120,62 @@ async fn session(
     ensure!((1..=4096).contains(&len));
     let mut buf = vec![0; len];
     socket.read_exact(&mut buf).await?;
-    let mut request: Request = serde_json::from_slice(&buf)?;
+    let request: Request = serde_json::from_slice(&buf)?;
+    let (mut socket, result) = match request {
+        Request::Recover(recovery) => (socket, recovery.receipt(identity, certificate)?),
+        Request::Observe(observation) => observe(socket, &nonce, identity, observation).await?,
+    };
+    let result = serde_json::to_vec(&result)?;
+    socket.write_u32(result.len().try_into()?).await?;
+    socket.write_all(&result).await?;
+    socket.flush().await?;
+    socket.shutdown().await?;
+    Ok(())
+}
+
+async fn observe(
+    socket: Channel,
+    nonce: &[u8; 32],
+    identity: &Identity,
+    mut request: Observation,
+) -> Result<(Channel, Value)> {
     let key = &identity.signer;
     let offer = match &request {
-        Request::Pending(intent) => &intent.offer,
-        Request::Read(read) => &read.offer,
+        Observation::Pending(intent) => &intent.offer,
+        Observation::Read(read) => &read.offer,
     };
     let id = offer.parse::<u64>()?;
     ensure!(id > 0 && id.to_string() == *offer);
     // A settlement is stateless. Rebuild the order from authenticated public
     // funding data before spending any time on the new Steam observation.
     let binding = match &mut request {
-        Request::Read(read) => match (read.action, read.funding.take()) {
+        Observation::Read(read) => match (read.action, read.funding.take()) {
             (Action::Settle, Some(funding)) => Some(funding.restore(identity, id)?),
             (Action::Inspect, None) => None,
             _ => anyhow::bail!("invalid read"),
         },
-        Request::Pending(_) => None,
+        Observation::Pending(_) => None,
     };
     let started = now()?;
     println!("client authenticated");
-    let (socket, first) = transcript(socket, &nonce, Query::Offer(id)).await?;
+    let (socket, first) = transcript(socket, nonce, Query::Offer(id)).await?;
     println!("first transcript accepted");
-    let (mut socket, result) = match request {
-        Request::Pending(intent) => {
-            let (socket, second) = transcript(socket, &nonce, Query::Offer(id)).await?;
+    match request {
+        Observation::Pending(intent) => {
+            let (socket, second) = transcript(socket, nonce, Query::Offer(id)).await?;
             let observed = now()?;
             let sale = pending::pair(&first, &second, &intent.offer, observed)?;
             let (bound, statement) = intent.bind(sale, identity.salt(id), started, observed)?;
             let result = json!({"orderId":format!("0x{}",hex::encode(bound.order)),
                 "salt":hex::encode(bound.salt),"started":started,"observed":observed,"proof":signature(key,&statement)?});
             println!("pending pair signed");
-            (socket, result)
+            Ok((socket, result))
         }
-        Request::Read(read) => {
+        Observation::Read(read) => {
             let view = View::read(&first, id)?;
             let (socket, status) = match view.trade {
                 Some(trade) => {
-                    let (socket, status) = transcript(socket, &nonce, Query::Trade(trade)).await?;
+                    let (socket, status) = transcript(socket, nonce, Query::Trade(trade)).await?;
                     (socket, Some(status))
                 }
                 None => (socket, None),
@@ -176,15 +202,9 @@ async fn session(
                     result
                 }
             };
-            (socket, response)
+            Ok((socket, response))
         }
-    };
-    let result = serde_json::to_vec(&result)?;
-    socket.write_u32(result.len().try_into()?).await?;
-    socket.write_all(&result).await?;
-    socket.flush().await?;
-    socket.shutdown().await?;
-    Ok(())
+    }
 }
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -209,7 +229,8 @@ async fn main() -> Result<()> {
             vec![cert.der().clone()],
             PrivatePkcs8KeyDer::from(kp.serialize_der()).into(),
         )?;
-    let digest = hex::encode(Sha256::digest(cert.der().as_ref()));
+    let certificate: pending::Word = Sha256::digest(cert.der().as_ref()).into();
+    let digest = hex::encode(certificate);
     let acceptor = TlsAcceptor::from(Arc::new(tls));
     let listener = TcpListener::bind(if local { "127.0.0.1:0" } else { "0.0.0.0:8443" }).await?;
     let meta = json!({"probe":marker,"verifier":wallet(&identity.signer),"cert":digest});
@@ -223,7 +244,7 @@ async fn main() -> Result<()> {
         let (conn, _) = listener.accept().await?;
         let done = timeout(
             Duration::from_secs(330),
-            session(conn, &acceptor, &identity, &client),
+            session(conn, &acceptor, &identity, &client, certificate),
         )
         .await;
         if !matches!(done, Ok(Ok(()))) {

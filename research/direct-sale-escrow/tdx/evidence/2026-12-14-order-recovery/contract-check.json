@@ -1,0 +1,80 @@
+{
+  "chainId": 23295,
+  "escrow": "0x28573590AB8107920212D8794A4Ef6518a1eF101",
+  "verifier": "0x9c7b0AB63A1CBac4Bb9c47042DBD12567342D9dB",
+  "orderId": "0xeb3e6fe12faa6cd563eb212adc47044a6ac7d668e9f2f572fa1a51415cdb2f84",
+  "block": 20275573,
+  "blockHash": "0x10d23f95a78350381cac4749046b8a0e55e574cba3cd43b34ab2a452157aee5d",
+  "historicalState": "Bound",
+  "historicalEscrowFUSDC": "1",
+  "originalRefundCallSucceeded": true,
+  "finalState": "Refunded",
+  "finalEscrowFUSDC": "0",
+  "settleOrder": [
+    "FailedOffer",
+    "Reversed"
+  ],
+  "agreementOrder": [
+    "replace seller signature",
+    "replace buyer signature"
+  ],
+  "deliveredCheck": "Digest only. Protection had not elapsed at the funded block.",
+  "results": [
+    {
+      "digest": "0x9e4025d85ec2c488702aeb73b2d6082d0129f60ba32aa81cdb165ce2997a5dd2",
+      "verified": {
+        "originalFunding": true,
+        "recovery": true,
+        "otherChallenge": false,
+        "otherOrder": false,
+        "otherCertificate": false,
+        "otherEscrow": false,
+        "otherChain": false,
+        "pending": false,
+        "delivered": false,
+        "failedOffer": false,
+        "reversed": false
+      },
+      "fundedReverts": [
+        "0xc9779e3c",
+        "0xc9779e3c"
+      ],
+      "refundedReverts": [
+        "0xbaf3f0f7",
+        "0xbaf3f0f7"
+      ],
+      "agreementReverts": [
+        "0x8baa579f",
+        "0x8baa579f"
+      ]
+    },
+    {
+      "digest": "0x96687d7b1e7c4213b789a3fc8aada0291f974a0ad88a78ff83382e9ed9081644",
+      "verified": {
+        "originalFunding": true,
+        "recovery": true,
+        "otherChallenge": false,
+        "otherOrder": false,
+        "otherCertificate": false,
+        "otherEscrow": false,
+        "otherChain": false,
+        "pending": false,
+        "delivered": false,
+        "failedOffer": false,
+        "reversed": false
+      },
+      "fundedReverts": [
+        "0xc9779e3c",
+        "0xc9779e3c"
+      ],
+      "refundedReverts": [
+        "0xbaf3f0f7",
+        "0xbaf3f0f7"
+      ],
+      "agreementReverts": [
+        "0x8baa579f",
+        "0x8baa579f"
+      ]
+    }
+  ]
+}

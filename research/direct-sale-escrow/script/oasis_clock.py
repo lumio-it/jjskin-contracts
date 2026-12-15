@@ -90,20 +90,27 @@ def verify_deployment(directory: Path, pins: dict, provider: str) -> None:
         or pins["appId"].encode("ascii") not in compose
     ):
         raise ValueError("Archived Compose file differs from the local build")
-    if pins.get("kind") == "pending-pair":
-        update = _pinned_call(
-            directory / "update.cbor", pins["updateTx"], "rofl.Update"
+    trade = pins.get("kind") == "pending-pair"
+    upgrade = trade and pins.get("deploymentMethod") == "roflmarket.InstanceExecuteCmds"
+    update = _pinned_call(
+        directory / "update.cbor",
+        pins["updateTx" if trade else "challengeTx"],
+        "rofl.Update",
+    )
+    if trade:
+        rental = _pinned_call(
+            directory / ("rental.cbor" if upgrade else "deploy.cbor"),
+            pins["rentalTx" if upgrade else "deploymentTx"],
+            "roflmarket.InstanceCreate",
         )
-        deploy = _pinned_call(
-            directory / "deploy.cbor", pins["deploymentTx"], "roflmarket.InstanceCreate"
-        )
-        app = deploy["deployment"]
-        if deploy["term_count"] != 1 or deploy["term"] != 1:
+        if rental["term_count"] != 1 or rental["term"] != 1:
             raise ValueError("Expected a one-hour test deployment")
+        if rental["deployment"]["app_id"] != update["id"]:
+            raise ValueError("Rental belongs to another application")
+    if trade and not upgrade:
+        deploy = rental
+        app = deploy["deployment"]
     else:
-        update = _pinned_call(
-            directory / "update.cbor", pins["challengeTx"], "rofl.Update"
-        )
         deploy = _pinned_call(
             directory / "deploy.cbor",
             pins["deploymentTx"],
@@ -118,13 +125,13 @@ def verify_deployment(directory: Path, pins: dict, provider: str) -> None:
         ):
             raise ValueError("Unexpected machine command")
         app = command["args"]["deployment"]
-        if (
-            update["metadata"]["env.PROBE_CHALLENGE"] != pins["clockChallenge"]
-            or deploy["id"].hex() != pins["machineId"]
-        ):
-            raise ValueError(
-                "Clock challenge or machine differs from pinned deployment"
-            )
+        if deploy["id"].hex() != pins["machineId"]:
+            raise ValueError("Machine differs from pinned deployment")
+        if upgrade:
+            if rental["provider"] != deploy["provider"]:
+                raise ValueError("Upgrade differs from rented provider")
+        elif update["metadata"]["env.PROBE_CHALLENGE"] != pins["clockChallenge"]:
+            raise ValueError("Clock challenge differs from pinned deployment")
     allowed = sorted(
         _encoded(e["mr_enclave"] + e["mr_signer"]) for e in update["policy"]["enclaves"]
     )

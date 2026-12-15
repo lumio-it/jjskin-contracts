@@ -1,0 +1,11 @@
+{
+  "observedAt": "2026-12-14T15:58:39.559Z",
+  "registration": "f5725e708b45879e2e2f418e378c262db9eed185e1152e5cced06d24b4335d2c",
+  "receipt": {
+    "certificateSha256": "0x81caef81b4339a81d21ec0d64c1b9a2d0612b225526bdeb6b60b98621b413a34",
+    "challenge": "0x35a50c4197ba8600014d0c523681d3cc49e4c4337b8a09394b1d89f051f062e6",
+    "orderId": "0xeb3e6fe12faa6cd563eb212adc47044a6ac7d668e9f2f572fa1a51415cdb2f84",
+    "recoverySignature": "0xa9ff281ff76e6c8f57d87c5dbbee8011bfbcc4ef0ab713febe2e70988a59f86c34cd4278d99b7d0a7a1a6d1dc26403d610ba6f24b4e8987e4c7ae69b92b72f3d1b"
+  },
+  "digest": "0x9e4025d85ec2c488702aeb73b2d6082d0129f60ba32aa81cdb165ce2997a5dd2"
+}

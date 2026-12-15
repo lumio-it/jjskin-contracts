@@ -468,6 +468,109 @@ class PendingPairReceipt(unittest.TestCase):
             CHECKS["current_build"](old + [current], self.probe, node)
 
 
+class OrderRecoveryDeployment(unittest.TestCase):
+    directory = ROOT / "tdx/evidence/2026-12-14-order-recovery"
+
+    def test_recovery_uses_the_original_signer_on_a_different_attested_node(self):
+        original = ROOT / "tdx/evidence/2026-12-14-restart/before"
+        collateral = dcap.QuoteCollateralV3.from_json(
+            (ROOT / "script/fixtures/intel-pcs-2026-12-14.json").read_text()
+        )
+
+        def check(directory):
+            pins = json.loads((directory / "probe.json").read_text())
+            record = json.loads((directory / "registration.json").read_text())
+            verified = CHECKS["verify_archive"](
+                directory, pins, record, testnet_policy=True
+            )
+            return CHECKS["registered_replica"](record["body"]), verified
+
+        with (
+            mock.patch(
+                "time.time",
+                return_value=datetime(2026, 12, 14, 15, 55, 53, tzinfo=UTC).timestamp(),
+            ),
+            mock.patch.object(
+                dcap,
+                "get_collateral_from_pcs",
+                new=mock.AsyncMock(return_value=collateral),
+            ),
+        ):
+            first, before = check(original)
+            last, after = check(self.directory)
+        self.assertTrue(CHECKS["accepted_boots"](before, after, testnet_policy=True))
+        self.assertFalse(CHECKS["accepted_boots"](before, after, testnet_policy=False))
+        self.assertEqual(
+            [before["signedHeight"], after["signedHeight"]], [35322122, 35325163]
+        )
+        self.assertEqual(first["app"], last["app"])
+        for field in ("node_id", "rak", "rek"):
+            self.assertNotEqual(first[field], last[field])
+        self.assertFalse(after["authorizesEscrowPayment"])
+        signer = json.loads((original.parent / "sapphire.json").read_text())["signer"]
+        cert = hashlib.sha256((self.directory / "server.der").read_bytes()).hexdigest()
+        self.assertNotEqual(before["testnetVerifier"]["cert"], cert)
+        self.assertEqual(before["testnetVerifier"]["verifier"], signer)
+        self.assertEqual(
+            after["testnetVerifier"],
+            {"cert": cert, "verifier": signer, "registrationSignatureVerified": True},
+        )
+
+    def test_upgraded_runtime_only_supersedes_exact_signed_registrations(self):
+        pins = json.loads((self.directory / "probe.json").read_text())
+
+        def row(name):
+            return CHECKS["registered_replica"](
+                json.loads((self.directory / (name + ".json")).read_text())["body"]
+            )
+
+        expired, old, active = map(row, ("expired", "pre-upgrade", "registration"))
+        select = CHECKS["upgraded_runtime"]
+        for replicas in ([expired, old, active], [old, active], [active]):
+            self.assertEqual(
+                select(self.directory, pins, replicas, active["node_id"]), active
+            )
+        for rows in [
+            [expired, old],
+            [active, active],
+            [expired, expired, active],
+            [dict(expired, expiration=1), active],
+            [dict(old, rek="other"), active],
+            [dict(active, app="other")],
+            [dict(active, rak=old["rak"])],
+            [dict(active, rek=expired["rek"])],
+            [
+                dict(
+                    active,
+                    metadata={
+                        **active["metadata"],
+                        "net.oasis.app.cert": old["metadata"]["net.oasis.app.cert"],
+                    },
+                )
+            ],
+            [
+                dict(
+                    active,
+                    metadata={**active["metadata"], "net.oasis.app.verifier": "wrong"},
+                )
+            ],
+        ]:
+            with self.assertRaises(ValueError):
+                select(self.directory, pins, rows, active["node_id"])
+
+    def test_upgrade_is_bound_to_the_rented_machine_and_new_measurements(self):
+        pins = json.loads((self.directory / "probe.json").read_text())
+        verify_deployment(self.directory, pins, PROVIDER)
+        for patch in [
+            {"rentalTx": pins["deploymentTx"]},
+            {"deploymentMethod": "roflmarket.InstanceCreate"},
+            {"machineId": "00000000000007b3"},
+            {"expectedEnclaves": []},
+        ]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                verify_deployment(self.directory, {**pins, **patch}, PROVIDER)
+
+
 class CrossNodeReceipt(unittest.TestCase):
     directory = ROOT / "tdx/evidence/2026-12-14-cross-node"
 

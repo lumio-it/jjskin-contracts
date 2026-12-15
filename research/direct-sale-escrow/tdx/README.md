@@ -2,7 +2,7 @@
 
 **14 December 2026 · Oasis Sapphire testnet · Intel TDX**
 
-**Follow-up on another node.** The [cross-node run](testnet-policy.md) recovered the same registered address with new runtime keys. The endpoint passed the explicit testnet policy and failed the default strict check. The earlier run below stayed on one provider node.
+**Follow-up on another node.** The [cross-node run](testnet-policy.md) recovered the same registered address with new runtime keys. The replacement later [signed two challenges for the original order](order-recovery.md). The endpoint passed the explicit testnet policy and failed the default strict check. The earlier run below stayed on one provider node.
 
 The original lease expired. We started the same Rust verifier on a new rental with the same Oasis application ID. Both registrations announced the **same Ethereum-style signing address**. The runtime keys and TLS certificate changed. Oasis assigned both rentals to the same provider node.
 

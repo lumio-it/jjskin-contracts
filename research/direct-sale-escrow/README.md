@@ -4,7 +4,7 @@ Can a seller prove delivery without waiting for the buyer to confirm? Can a buye
 
 The [escrow](src/SteamTradeEscrow.sol) locks a payment against one signed Steam offer with one or more items. Anyone can submit valid settlement evidence and pay gas. The contract pays the wallet fixed at funding. It charges no percentage. The [test adapter](test/SapphireProbe.sol) checks a fixed signer. Hardware verification takes place off chain.
 
-**Research only. Do not deposit real funds.** A [second provider node](tdx/testnet-policy.md) registered the same verifier address after the old lease expired. The explicit testnet policy passed and strict policy rejected the same quote. No real-money sale has completed through this path.
+**Research only. Do not deposit real funds.** A replacement node [signed two challenges for an earlier order](tdx/order-recovery.md). The deployed verifier accepted the recovery signatures and rejected both for every settlement outcome tested. The explicit testnet policy passed and strict policy rejected the same quote.
 
 ## How a sale would settle
 
@@ -41,12 +41,13 @@ The [browser proof worker](tdx/testnet/proof-worker.mjs) and [Rust verifier](tdx
 
 The verifier requests two keys from the ROFL application. One signs order statements. The other derives identifiers for the Steam offer, accounts and assets. A trader supplies the original funding arguments, the private offer number and a new authenticated Steam view. The [recovery code](tdx/testnet/recovery.rs) reconstructs the original commitments and verifies the pending signature before processing a fresh observation. The contract independently checks the funded state.
 
-Recovering the same registered signer after a lease expires establishes only one part of this path. A different application or operator cannot automatically recover both keys. The current test deployment also pins a client key. Open submission of evidence does not guarantee open access to proof generation.
+For a recovery check, a client can instead send a random challenge with the original funding arguments and private offer number. The verifier signs a separate `OrderRecovery` message bound to its TLS certificate. This operation makes no Steam request and says nothing about delivery. A different application or operator cannot automatically recover both keys. The test deployment also pins a client key. Anyone can submit a valid settlement proof, but access to proof generation remains limited.
 
 ## What has been demonstrated
 
 | Test | Evidence | Result |
 | --- | --- | --- |
+| [Old order on a replacement node](tdx/order-recovery.md) | Two signed challenges and read-only calls at the original escrow | Recovery verified. Both refund paths rejected the receipts while 1 fUSDC was locked. The delivery digest also failed verification. |
 | [Cross-node recovery](tdx/testnet-policy.md) | Two signed registrations, fresh Intel checks and a pinned TLS handshake | Same registered address on a different node of one provider. No settlement signature requested. |
 | [Earlier TDX rental](tdx/README.md) | Signed registrations, Intel quotes and public certificate | Same application signer on a new machine ID at the same node. Strict policy rejected the machine before a trade. |
 | [Earlier test deposits](tdx/replay/README.md) | Two Sapphire testnet escrows, each holding 1 fUSDC | A real Steam request stayed pending. Each deposit was refunded by agreement. |

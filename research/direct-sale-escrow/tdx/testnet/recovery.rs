@@ -2,12 +2,48 @@
 // offer number. Recompute and verify the pending statement before a new read.
 use super::{
     identity::Identity,
-    pending::{Binding, Commitments, Intent, id},
+    pending::{Binding, Commitments, Intent, Word, id, keccak, typed},
 };
 use anyhow::{Context, Result, ensure};
 use k256::ecdsa::{RecoveryId, Signature, VerifyingKey};
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
+
+/// Prove access to both application keys without authorising a Steam outcome.
+/// The client checks the mined transaction and the current escrow state separately.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Recovery {
+    recover: Funding,
+    challenge: String,
+}
+
+impl Recovery {
+    pub fn receipt(self, identity: &Identity, certificate: Word) -> Result<Value> {
+        let mut challenge = [0u8; 32];
+        hex::decode_to_slice(self.challenge, &mut challenge)?;
+        ensure!(challenge != [0; 32] && certificate != [0; 32]);
+        let offer = self.recover.intent.offer.parse()?;
+        let bound = self.recover.restore(identity, offer)?;
+        let digest = typed(
+            bound.domain,
+            &[
+                keccak(
+                    b"OrderRecovery(bytes32 orderId,bytes32 challenge,bytes32 certificateSha256)",
+                ),
+                bound.order,
+                challenge,
+                certificate,
+            ],
+        );
+        Ok(json!({
+            "orderId": format!("0x{}", hex::encode(bound.order)),
+            "challenge": format!("0x{}", hex::encode(challenge)),
+            "certificateSha256": format!("0x{}", hex::encode(certificate)),
+            "recoverySignature": super::signature(&identity.signer, &digest)?,
+        }))
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]

@@ -2,7 +2,7 @@
 
 > **[Direct Steam escrow research](research/direct-sale-escrow/README.md)** · [Cross-node TDX evidence](research/direct-sale-escrow/tdx/testnet-policy.md)
 >
-> Two Sapphire testnet nodes registered the same verifier address. The second node passed an explicit testnet policy and failed strict policy. The client verified its TLS certificate without sending Steam data or funding a trade.
+> A replacement Oasis node [signed two challenges for an earlier order](research/direct-sale-escrow/tdx/order-recovery.md). The deployed Sapphire testnet verifier accepted both signatures for recovery and rejected them for settlement. The node failed strict policy. The order had already been refunded.
 
 The following sections document the historical [JJSKIN](https://jjskin.com) marketplace contracts on Arbitrum One. The direct escrow research has separate test contracts and license identifiers.
 

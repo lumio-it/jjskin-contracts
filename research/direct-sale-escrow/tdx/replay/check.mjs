@@ -15,12 +15,17 @@ import {
   parseEventLogs,
   recoverTransactionAddress,
   serializeTransaction,
+  toFunctionSelector,
   verifyTypedData,
   zeroAddress,
 } from 'viem';
 
-const restart = process.argv[2] === '--restart';
-assert.deepEqual(process.argv.slice(2), restart ? ['--restart'] : []);
+const mode = process.argv[2];
+assert.ok(
+  process.argv.length === 2 ||
+    (process.argv.length === 3 && ['--restart', '--recovery'].includes(mode)),
+);
+const restart = mode === '--restart' || mode === '--recovery';
 const directory = new URL(
   restart ? '../evidence/2026-12-14-restart/' : '../evidence/2026-12-14-pair/',
   import.meta.url,
@@ -71,7 +76,7 @@ const abi = parseAbi([
   'event Resolved(bytes32 indexed orderId,uint8 state,uint64 indexed tradeId)',
 ]);
 
-function batch(calls) {
+function batch(calls, expectedRevert) {
   const request = calls.map(([method, ...params], id) => ({ id, method, params, jsonrpc: '2.0' }));
   const response = JSON.parse(
     execFileSync(
@@ -96,6 +101,13 @@ function batch(calls) {
     .sort((a, b) => a.id - b.id)
     .map(({ result, error, id }, i) => {
       assert.equal(id, i);
+      if (expectedRevert) {
+        assert.equal(calls[i][0], 'eth_call');
+        assert.equal(result, undefined);
+        assert.equal(error?.code, 3, 'Expected an EVM revert');
+        assert.equal(error.data, toFunctionSelector(expectedRevert));
+        return error.data;
+      }
       assert.ok(!error && result != null, 'Sapphire RPC lookup failed for ' + calls[i][0]);
       return result;
     });
@@ -280,12 +292,25 @@ assert.deepEqual(results, [
 ]);
 assert.deepEqual(row.slice(0, 4), [seller, amount, buyer, 3]);
 assert.equal(row[5], offerId);
-console.log(
-  'Verified 4 signed Sapphire transactions, the registered signer, the order and both refund signatures.',
-);
-console.log(
-  '1 fUSDC moved from buyer to escrow and back. Final state Refunded. Remaining allowance 0.',
-);
-console.log(
-  'Run the separate hardware replay to verify the registration. Steam transcripts are private.',
-);
+if (mode === '--recovery') {
+  const { checkRecovery } = await import('./recovery.mjs');
+  const result = await checkRecovery({
+    batch,
+    report,
+    offerId,
+    pendingDigest: hashTypedData(pending),
+    proof,
+    refund: refund.args,
+  });
+  console.log(JSON.stringify(result, null, 2));
+} else {
+  console.log(
+    'Verified 4 signed Sapphire transactions, the registered signer, the order and both refund signatures.',
+  );
+  console.log(
+    '1 fUSDC moved from buyer to escrow and back. Final state Refunded. Remaining allowance 0.',
+  );
+  console.log(
+    'Run the separate hardware replay to verify the registration. Steam transcripts are private.',
+  );
+}

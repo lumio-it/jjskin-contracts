@@ -283,6 +283,77 @@ def registered_replica(body: dict) -> dict:
     }
 
 
+def upgraded_runtime(
+    directory: Path, pins: dict, replicas: list[dict], node_id: str
+) -> dict:
+    """A deployment command can leave the two previous signed runtimes listed."""
+    if "previous" in pins or "superseded" in pins:
+        raise ValueError("An upgrade requires complete previous receipts")
+    receipts = pins["supersededReceipts"]
+    if set(receipts) != {"expired", "pre-upgrade"}:
+        raise ValueError("Expected both pinned registrations")
+    remaining = list(replicas)
+    predecessors = []
+    for name, machine_id in (
+        ("expired", pins["expiredMachineId"]),
+        ("pre-upgrade", pins["machineId"]),
+    ):
+        record = json.loads((directory / (name + ".json")).read_text())
+        if record["hash"] != receipts[name]:
+            raise ValueError("Unexpected old registration")
+        body = record["body"]
+        verifier_identity(record, (directory / (name + ".cbor")).read_bytes())
+        check_provider_label(body, PROVIDERS["testnet"][0], machine_id)
+        replica = registered_replica(body)
+        if (
+            replica["app"] != pins["appId"]
+            or replica["metadata"][MARKER] == pins["marker"]
+        ):
+            raise ValueError("Unexpected predecessor build")
+        if name == "pre-upgrade" and replica["node_id"] != node_id:
+            raise ValueError("Upgrade changed machine node")
+        predecessors.append(replica)
+        if replica in remaining:
+            remaining.remove(replica)
+    current = current_build(remaining, pins, node_id)
+    if current["app"] != pins["appId"]:
+        raise ValueError("Unexpected upgraded application")
+    for old in predecessors:
+        if (
+            old["rak"] == current["rak"]
+            or old["rek"] == current["rek"]
+            or old["metadata"]["net.oasis.app.cert"]
+            == current["metadata"]["net.oasis.app.cert"]
+            or old["metadata"]["net.oasis.app.verifier"]
+            != current["metadata"]["net.oasis.app.verifier"]
+        ):
+            raise ValueError("Expected a new runtime with the original signer")
+    return current
+
+
+def upgraded_lease(
+    directory: Path, pins: dict, replicas: list[dict], machine: dict
+) -> dict:
+    """Match the old registration to a rental that ended before this one."""
+    provider = PROVIDERS["testnet"][0]
+    verify_deployment(directory, pins, provider)
+    selected = upgraded_runtime(directory, pins, replicas, machine["node_id"])
+    expired = json.loads((directory / "expired.json").read_text())
+    removed = prior_rental(
+        pins["expiredMachineId"], indexed_round(expired, "rofl.Register")
+    )
+    if (
+        not 0 < removed["paid_until"] <= machine["paid_from"] <= time.time()
+        or removed["provider"] != provider
+        or removed["id"] != pins["expiredMachineId"]
+        or removed["admin"] != pins["admin"]
+        or removed["deployment"]["app_id"] != pins["appId"]
+        or removed["node_id"] != registered_replica(expired["body"])["node_id"]
+    ):
+        raise ValueError("Expected an expired predecessor rental")
+    return selected
+
+
 def restarted_build(
     replicas: list[dict], probe: dict, node_id: str, previous: dict
 ) -> dict:
@@ -663,7 +734,11 @@ def main(
     replicas = state.get("replicas") or []
     earlier = None
     if probe is not None:
-        if previous_lease:
+        if probe.get("deploymentMethod") == "roflmarket.InstanceExecuteCmds":
+            if previous_boot or previous_lease or probe["kind"] != "pending-pair":
+                raise ValueError("Conflicting upgrade expectations")
+            selected = upgraded_lease(probe_file.parent, probe, replicas, machine)
+        elif previous_lease:
             old_dir = previous_lease.parent
             old = json.loads((old_dir / "probe.json").read_text())
             prior = json.loads(previous_lease.read_text())
