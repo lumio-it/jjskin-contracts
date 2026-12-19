@@ -7,7 +7,7 @@ import { connect } from 'node:net';
 import { createInterface } from 'node:readline';
 import { getAddress } from 'viem';
 
-function testBinary() {
+export function testBinary() {
   const output = execFileSync(
     'cargo',
     [
@@ -32,7 +32,7 @@ function testBinary() {
 
 let executable;
 
-export async function forkObserver(t, registry) {
+export async function forkObserver(t, registry, browserProver) {
   const host = '127.0.0.1';
   const child = spawn(
     (executable ??= testBinary()),
@@ -49,9 +49,14 @@ export async function forkObserver(t, registry) {
   const stream = createInterface({ input: child.stdout });
   for await (const line of stream) {
     if (!line.startsWith('{')) continue;
-    const { port, proverPort, signer, cert, retirement } = JSON.parse(line);
+    const { port, proverPort, signer, cert, retirement, steamPort, root } = JSON.parse(line);
     let reads = 0;
     async function prove(body, forward) {
+      if (browserProver) {
+        const result = await browserProver({ steamPort, root }, body, forward);
+        reads++;
+        return result;
+      }
       const bytes = Buffer.from(JSON.stringify({ response: body }));
       const length = Buffer.alloc(2);
       length.writeUInt16BE(bytes.length);
@@ -71,6 +76,7 @@ export async function forkObserver(t, registry) {
         // Wait for both the last Observer frame and the prover to finish.
         await Promise.all([relayed, done]);
         reads++;
+        return body;
       } finally {
         socket.destroy();
       }
@@ -107,8 +113,8 @@ export function checkoutSource(node, block, terms, cancelled) {
       assert.equal(role, roles.shift());
       assert.equal(offer, terms.intent.offer);
       const view = offerView(terms, role === 'buyer', cancelled ? 6 : 2);
-      await peer.prove({ offer: view }, forward);
-      return view;
+      const result = await peer.prove({ offer: view }, forward);
+      return result.offer;
     },
   };
 }

@@ -62,6 +62,10 @@ test(
   'R7 browser signatures, pinning, migration and two alternative exits',
   { timeout: 480000 },
   async (t) => {
+    const browserProver =
+      process.env.TLSN_WASM_DIR !== undefined
+        ? await (await import('../../test/wasm-prover.mjs')).wasmProver(t)
+        : undefined;
     const chain = await localFork(t);
     assert.match(chain.transport.url, /^http:\/\/127\.0\.0\.1:\d+$/);
     const [operator] = await chain.getAddresses();
@@ -133,7 +137,7 @@ test(
       B = verifierVersion(second);
     async function enroll(release) {
       const { guestId, workload } = release;
-      const peer = await forkObserver(t, verifier);
+      const peer = await forkObserver(t, verifier, browserProver);
       const version = verifierVersion({ guestId, workload });
       await send(verifier, 'publish', [guestId, workload]);
       const boot = await anchor(chain);

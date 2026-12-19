@@ -99,6 +99,7 @@ after that time.
 | Path | Evidence | Limit |
 | --- | --- | --- |
 | Extension → Observer → escrow | Two Chromium profiles, exact approval, 1.00 USDC deposit, cancellation and refund through a replacement node | Local Anvil fork, synthetic Steam origin, test wallets and simulated node registration |
+| [Chromium prover](VERIFY.md#use-the-chromium-prover) | 25 beta.1 MPC-TLS reads on the fork and a separate live Steam server-time check with Mozilla roots | Only the clock check contacted Steam. No live offer or Steam account was used |
 | Two-item order | 12.345678 USDC, two-party migration, protected status, then alternative refund and seller payout from one snapshot | Contract and Observer integration. The checkout UI is restricted to the one-item refund |
 | TDX registration | Two [historical proofs](tdx/evidence/r7-registration.json) verified on a fork, including key rollover | [Measured alpha.15 build](https://github.com/lumio-it/jjskin-contracts/tree/93d3824a75759c11c0761789e635937f8c9e53ad/research/direct-sale-escrow) only |
 | Current source | [TLSNotary beta.1](https://github.com/tlsnotary/tlsn/releases/tag/v0.1.0-beta.1) MPC-TLS and [reproducible image](tdx/permissionless/boot/beta-image.json) | Prerelease. New TDX measurements and enrollment are outstanding |

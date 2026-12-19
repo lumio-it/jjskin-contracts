@@ -54,6 +54,35 @@ at blocks 26,657,761 and 26,657,786. It checks the first key expiring while
 its replacement remains active. Raw TDX captures and platform identifiers
 stay private. The seals attest to the historical image only.
 
+## Use the Chromium prover
+
+The default fork run uses the Rust test prover. To run the same cases with
+[the browser prover](tdx/permissionless/extension/prover.mjs), obtain the
+`v0.1.0-beta.1-tlsn-wasm-pkg` artifact from the
+[upstream release build](https://github.com/tlsnotary/tlsn/actions/runs/43591135681)
+at commit `40a069565a2eaecbb5e691dbc634be20e8498daf`. GitHub requires a
+signed-in account for artifact downloads while the build remains available.
+The [staging helper](tdx/permissionless/extension/stage-prover.mjs) checks
+each of the three runtime files before starting Chromium. There is no
+fallback to a different package when the variable is set.
+
+~~~sh
+work="$(mktemp -d)"
+gh api repos/tlsnotary/tlsn/actions/artifacts/14113235378/zip > "$work/browser.zip"
+echo "a0b719e70de05e563e8e3dd108b46e983d33bd750466b58b2399c8de183d50eb  $work/browser.zip" | shasum -a 256 -c - &&
+  unzip -q "$work/browser.zip" -d "$work/browser"
+export TLSN_WASM_DIR="$work/browser"
+npm run verify:fork
+npm run verify:steam
+~~~
+
+The fork uses an isolated extension worker with a temporary test root and
+synthetic responses. The optional [Steam clock check](test/steam-clock.mjs)
+connects only to Steam's public server-time API over HTTPS. Chromium and
+the Rust verifier use Mozilla trust roots and compare the authenticated time.
+The order parser must reject the clock response. This check uses no Steam
+account, wallet, signer or TDX machine. It cannot establish order validity.
+
 ## Review the interfaces
 
 | Boundary | Review first | Invariant |
@@ -124,6 +153,33 @@ uv run --no-project "$u/boot/build.py" "$@" --cache "$CARGO_TARGET_DIR/packages"
 
 Compare the printed EFI digest with the [beta manifest](tdx/permissionless/boot/beta-image.json)
 or the [alpha manifest](tdx/permissionless/boot/r7-image.json) for the selected tree.
-The measurement and handoff tools accept only the historical image.
-The beta candidate requires fresh TDX evidence, an independently checked
-workload, a new registry version and key enrollment before use.
+The packaging, measurement and handoff tools default to the historical
+image. Select the beta manifest explicitly with `--candidate`. The following
+commands run on the current branch. Disk packaging needs Linux, Python 3,
+sgdisk, mtools and GNU tar.
+
+~~~sh
+boot=tdx/permissionless/boot
+GNU_TAR=tar sh "$boot/package-disk.sh" --candidate "$beta_efi" "$new_dir"
+uv run --script "$boot/measure.py" --candidate "$beta_efi"
+~~~
+
+An operator with two private, independently anchored alpha captures can
+[estimate the new workload](tdx/permissionless/boot/predict.py) before
+starting a VM. Each capture directory contains `input.bin`, `console.txt`
+and `boot.json`. The tool appraises both original quotes, requires different
+platforms and replays each event log with the new EFI digest. It checks
+the disk's partition measurement and assumes unchanged firmware and kernel.
+Keep raw captures private.
+
+~~~sh
+uv run --script "$boot/predict.py" "$alpha_profile" "$alpha_efi" "$beta_efi" \
+  "$alpha_first" "$alpha_second" "$new_dir/observer.tar.gz"
+~~~
+
+A prediction cannot authorize a signer. Collect two fresh beta captures,
+verify each anchor with Ethereum and compare them against the independently
+chosen beta profile. Use `handoff.py --candidate --require-distinct-platforms`
+with the profile, image and two new directories. Check both guest proofs
+and the new registry version before enrollment. The alpha proofs remain
+bound to the historical workload.

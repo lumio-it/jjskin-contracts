@@ -25,7 +25,7 @@ pub(super) async fn offer_record(body: Value) -> Value {
 
 pub(super) struct TestOrigin {
     pub roots: RootCertStore,
-    tls: TlsAcceptor,
+    pub(super) tls: TlsAcceptor,
 }
 
 impl TestOrigin {
