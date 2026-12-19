@@ -38,11 +38,11 @@ IMAGE = Path(__file__).with_name("r7-image.json")
 CANDIDATE = Path(__file__).with_name("beta-image.json")
 
 
-def measured_apps(image):
+def measured_apps(image, *, candidate=False):
     """Use only local bytes from the locked build. No digest comes from a guest log."""
     import pefile
 
-    manifest = json.loads(IMAGE.read_text())["sha256"]
+    manifest = json.loads((CANDIDATE if candidate else IMAGE).read_text())["sha256"]
     if hashlib.sha256(image).hexdigest() != manifest["efi"]:
         raise ValueError("Unexpected EFI digest")
     pe = pefile.PE(data=image, fast_load=True)

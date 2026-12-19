@@ -8,8 +8,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from typing import NamedTuple
 
-from efi import IMAGE, measured_apps
+from efi import CANDIDATE, IMAGE, measured_apps
 from measure import compare, event_log, require
 from prepare import appraise, check_binding, fixed
 
@@ -51,18 +52,24 @@ def platform_comparison(first, second):
     return "same" if first == second else "different"
 
 
-def inspect(profile, image, directories):
-    expected = json.loads(IMAGE.read_text())
+class VerifiedBoot(NamedTuple):
+    journal: bytes
+    body: bytes
+    log: bytes
+
+
+def inspect(profile, image, directories, *, candidate=False):
+    expected = json.loads((CANDIDATE if candidate else IMAGE).read_text())
     require(
         hashlib.sha256(image).hexdigest()
         == profile["efiSha256"]
         == expected["sha256"]["efi"],
         "different EFI artifact",
     )
-    digest, kernel = measured_apps(image)
+    digest, kernel = measured_apps(image, candidate=candidate)
     platforms = []
     boots = []
-    journals = []
+    verified = []
     for label, directory in zip(("first", "second"), directories, strict=True):
         challenge = profile[label]
         boot = json.loads((directory / "boot.json").read_text())
@@ -70,13 +77,12 @@ def inspect(profile, image, directories):
             (directory / "input.bin").read_bytes(), challenge["timestamp"]
         )
         console = (directory / "console.txt").read_text()
-        journals.append(
-            check_record(profile, challenge, boot, console, quote, digest, kernel)
-        )
+        journal = check_record(profile, challenge, boot, console, quote, digest, kernel)
+        verified.append(VerifiedBoot(journal, quote[48:632], event_log(console)))
         platforms.append(platform)
         boots.append(boot)
     check_replacement(profile["first"], profile["second"], *boots)
-    return journals, platform_comparison(*platforms)
+    return verified, platform_comparison(*platforms)
 
 
 if __name__ == "__main__":
@@ -90,18 +96,24 @@ if __name__ == "__main__":
     cli.add_argument("first", type=Path)
     cli.add_argument("second", type=Path)
     cli.add_argument("--require-distinct-platforms", action="store_true")
+    cli.add_argument(
+        "--candidate", action="store_true", help="Check the pinned beta image"
+    )
     args = cli.parse_args()
-    journals, comparison = inspect(
+    verified, comparison = inspect(
         json.loads(args.profile.read_text()),
         args.image.read_bytes(),
         (args.first, args.second),
+        candidate=args.candidate,
     )
     print("Intel platform instance identifiers:", comparison)
     if args.require_distinct_platforms and comparison != "different":
         raise SystemExit("Different Intel platform identities were not established.")
     print("Two distinct observer identities match the same measured boot profile.")
-    for label, journal in zip(("first", "second"), journals):
-        print(label, "expected journal SHA-256", hashlib.sha256(journal).hexdigest())
+    for label, record in zip(("first", "second"), verified):
+        print(
+            label, "expected journal SHA-256", hashlib.sha256(record.journal).hexdigest()
+        )
     print(
         "Offline comparison only. Check each guest proof and chain registration separately."
     )

@@ -2,7 +2,11 @@
 # Local image preparation only. Never open a block device or mount a volume.
 set -eu
 manifest=r7-image.json
-test "$#" = 2 || { echo 'Usage: package-disk.sh BOOTX64.EFI NEW_OUTPUT_DIRECTORY' >&2; exit 2; }
+if [ "${1:-}" = --candidate ]; then
+    manifest=beta-image.json
+    shift
+fi
+test "$#" = 2 || { echo 'Usage: package-disk.sh [--candidate] BOOTX64.EFI NEW_OUTPUT_DIRECTORY' >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 image=$1
 out=$2

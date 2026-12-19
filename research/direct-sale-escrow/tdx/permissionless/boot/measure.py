@@ -134,6 +134,9 @@ def event_log(console):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("image", type=Path)
+    cli.add_argument(
+        "--candidate", action="store_true", help="Compare the pinned beta image"
+    )
     cli.add_argument("--console", type=Path)
     cli.add_argument("--boot", type=Path)
     cli.add_argument(
@@ -143,7 +146,7 @@ def main():
     )
     args = cli.parse_args()
     image = args.image.read_bytes()
-    digest, kernel = measured_apps(image)
+    digest, kernel = measured_apps(image, candidate=args.candidate)
     print("EFI SHA-256", hashlib.sha256(image).hexdigest())
     print("UEFI PE SHA-384", digest.hex())
     print("Linux PE SHA-384", kernel.hex())
