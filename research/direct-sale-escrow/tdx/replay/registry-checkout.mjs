@@ -1,6 +1,6 @@
 // A reviewed build chooses the authority. No checkout response can choose a policy.
 import { isAddressEqual, parseAbi, slice, zeroAddress } from 'viem';
-import { restoreOpening, selectObserver } from '../permissionless/client.ts';
+import { restoreOpening, selectObserver } from './client.ts';
 
 const abi = parseAbi([
   'function signer() view returns (address)',

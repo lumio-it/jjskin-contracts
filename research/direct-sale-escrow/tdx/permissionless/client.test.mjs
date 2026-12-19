@@ -9,7 +9,7 @@ import {
   restoreOpening,
   selectObserver,
   settlementCall,
-} from './client.ts';
+} from '../replay/client.ts';
 
 const fixture = (name) =>
   JSON.parse(readFileSync(new URL('../../test/' + name + '.json', import.meta.url)));

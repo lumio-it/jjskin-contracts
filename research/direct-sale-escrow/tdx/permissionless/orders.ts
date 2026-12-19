@@ -13,7 +13,7 @@ import {
 } from 'viem';
 import { z } from 'zod';
 import { validUnits } from '../../extension/domain/usdc.ts';
-import { orderMessage, quoteMessages } from '../replay/quote.mjs';
+import { orderMessage, quoteMessages } from './quote.mjs';
 
 export const READ_WINDOW_SECONDS = 300;
 const aliasKind = { account: 1, offer: 2, asset: 3, trade: 4 } as const;

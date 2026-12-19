@@ -1,3 +1,4 @@
+// Fixed-version compatibility only. The R7 entry point is permissionless/r7-client.ts.
 // Read-only client. Deployment pins and expected terms must come from the
 // reviewed build and the trader's own Steam view, never the observer response.
 import {
@@ -19,20 +20,18 @@ import {
 } from 'viem';
 import {
   type Deployment,
-  type Order,
   READ_WINDOW_SECONDS,
   pendingOffer,
-  restoreOpening,
   signatureSchema,
-  terminalEvidence,
   timestamp,
   nonzeroWord,
-} from './orders.ts';
+} from '../permissionless/orders.ts';
 
-export { actionSchema, restoreOpening, type Deployment, type Opening } from './orders.ts';
-
-export const guest = '0x32a7fcaadea43adb32e986ae541e345b120e4fad54bbeac959a460b9eda54148';
-const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+import { circleUSDC as usdc } from '../../extension/domain/ethereum.ts';
+import { guest } from '../permissionless/guest-id.ts';
+import { simulate } from '../permissionless/settlement.ts';
+export { restoreOpening } from '../permissionless/orders.ts';
+export { settlementCall } from '../permissionless/settlement.ts';
 const abi = parseAbi([
   'struct Order { address seller; address buyer; uint64 sellerSteamId; uint64 buyerSteamId; uint64 offerId; uint64[] assetIds; uint96 amount; bytes32 nonce; uint64 fundBy; }',
   'function fundAndBind(Order order,bytes sellerSignature,uint64 requestStartedAt,uint64 observedAt,bytes proof)',
@@ -44,10 +43,6 @@ const abi = parseAbi([
   'function observers(address) view returns (bytes32,uint64,uint64,bool)',
   'function verify(bytes32,bytes) view returns (bool)',
   'function register(address,bytes32,bytes,bytes)',
-  'struct SteamEvidence { uint64 offerId; uint64 tradeId; uint64 tradeStartedAt; uint64 requestStartedAt; uint64 observedAt; uint64 protectionEndsAt; uint8 outcome; }',
-  'function escrows(bytes32) view returns (address,uint96,address,uint8,uint64,uint64)',
-  'function hashEvidence(bytes32,SteamEvidence) view returns (bytes32)',
-  'function settle(bytes32,SteamEvidence,bytes)',
 ]);
 
 type Chain = Pick<PublicClient, 'getChainId' | 'getBlock' | 'getCode' | 'readContract' | 'call'>;
@@ -235,12 +230,6 @@ export function registrationCall(
 
 type Observer = Pick<Awaited<ReturnType<typeof selectObserver>>, 'proof'>;
 
-async function simulate(chain: Chain, to: Address, data: Hex, account?: Address) {
-  if ((await chain.getChainId()) !== 1) throw Error('Wrong chain');
-  await chain.call({ to, data, account });
-  return { to, data };
-}
-
 // The buyer has already reviewed the commitment and approved the exact amount.
 // Rebuild locally, discarding all public aliases supplied by the endpoint.
 export async function fundingCall(
@@ -259,59 +248,4 @@ export async function fundingCall(
     args: [order, sellerSignature, BigInt(opening.started), BigInt(opening.observed), proof],
   });
   return simulate(chain, deployment.escrow, data, order.buyer);
-}
-
-const BOUND = 1; // SteamTradeEscrow.State.Bound
-
-async function checkFundedOrder(
-  chain: Chain,
-  escrow: Address,
-  fundedId: Hex,
-  order: Order,
-  requestStartedAt: bigint,
-) {
-  const [seller, amount, buyer, state, boundAt, offerId] = await chain.readContract({
-    abi,
-    address: escrow,
-    functionName: 'escrows',
-    args: [fundedId],
-  });
-  if (
-    state !== BOUND ||
-    !isAddressEqual(seller, order.seller) ||
-    !isAddressEqual(buyer, order.buyer) ||
-    offerId !== order.offerId ||
-    amount !== order.amount ||
-    boundAt === 0n ||
-    boundAt > requestStartedAt
-  )
-    throw Error('Order is not funded');
-}
-
-// Recompute from the original order and ask the pinned escrow for the typed hash.
-// The submitter gets calldata only. Simulate it just before wallet submission.
-export async function settlementCall(
-  chain: Chain,
-  deployment: Deployment,
-  opening: unknown,
-  fundedId: Hex,
-  receipt: unknown,
-  observer: Observer,
-) {
-  const { order } = restoreOpening(opening, deployment, fundedId);
-  const { evidence, signature } = terminalEvidence(receipt, fundedId, order.offerId);
-  await checkFundedOrder(chain, deployment.escrow, fundedId, order, evidence.requestStartedAt);
-  const digest = await chain.readContract({
-    abi,
-    address: deployment.escrow,
-    functionName: 'hashEvidence',
-    args: [fundedId, evidence],
-  });
-  const proof = await observer.proof(digest, signature);
-  const data = encodeFunctionData({
-    abi,
-    functionName: 'settle',
-    args: [fundedId, evidence, proof],
-  });
-  return simulate(chain, deployment.escrow, data);
 }

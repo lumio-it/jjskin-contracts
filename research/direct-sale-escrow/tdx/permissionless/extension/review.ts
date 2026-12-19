@@ -1,7 +1,7 @@
 import { getAddress, type Hex } from 'viem';
 import { element, message, progress, showOrder } from './view.ts';
 import { connectAccount, createProvider } from '../../../extension/infrastructure/provider.ts';
-import { CheckoutError } from '../../replay/wallet-checkout.mjs';
+import { CheckoutError } from '../../../extension/infrastructure/checkout-fees.ts';
 import { type Config, intended } from './order.ts';
 import { orderHandoff, SyncError } from './handoff.ts';
 import { r7Wallet, WalletDeclined, type Step } from './wallet.ts';

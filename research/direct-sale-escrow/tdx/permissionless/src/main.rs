@@ -147,7 +147,7 @@ fn main() -> Result<()> {
 fn reviewed_profile_matches_local_guest() {
     let profile = include_str!("../boot/r7.json");
     let id = Digest::new(QUALIFY_TDX_ID);
-    let client = include_str!("../client.ts");
+    let client = include_str!("../guest-id.ts");
     assert!(profile.contains(&format!(r#""guestId": "0x{id}""#)));
     assert!(client.contains(&format!("guest = '0x{id}'")));
 }

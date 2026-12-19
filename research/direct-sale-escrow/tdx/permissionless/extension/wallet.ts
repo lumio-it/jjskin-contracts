@@ -12,7 +12,7 @@ import {
 } from 'viem';
 import { z } from 'zod';
 import { circleUSDC } from '../../../extension/domain/ethereum.ts';
-import { checkoutFees } from '../../replay/wallet-checkout.mjs';
+import { checkoutFees } from '../../../extension/infrastructure/checkout-fees.ts';
 import { pendingOffer, restoreOpening, terminalEvidence } from '../orders.ts';
 import { r7FundingCall, r7SettlementCall, selectR7Observer } from '../r7-client.ts';
 import { checkQuote, type Config, intended, inspectOrder } from './order.ts';

@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": { "allowJs": true, "checkJs": false },
-  "include": ["client.ts", "r7-client.ts", "../replay/quote.mjs", "extension/*.ts"]
+  "include": ["../replay/client.ts", "r7-client.ts", "quote.mjs", "extension/*.ts"]
 }

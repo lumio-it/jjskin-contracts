@@ -16,6 +16,7 @@ python3 -m unittest discover -s tdx/permissionless/boot
 python3 -m unittest discover -s tdx/permissionless -p test_prepare.py
 cargo +1.95.0 test --locked --manifest-path tdx/permissionless/observer/Cargo.toml
 forge test --root . --fuzz-runs 512 --fuzz-seed 0x77
+node --test test/contract-interface.mjs
 if [ "${1:-local}" = fork ]; then
   node --test --test-concurrency=1 tdx/permissionless/r7-hardware-fork.mjs tdx/permissionless/r7-fork.mjs
 fi

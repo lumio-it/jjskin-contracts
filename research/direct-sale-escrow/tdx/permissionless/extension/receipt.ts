@@ -1,6 +1,7 @@
 import { type PublicClient, erc20Abi, getAbiItem, isAddressEqual, parseEventLogs } from 'viem';
 import { circleUSDC } from '../../../extension/domain/ethereum.ts';
-import { intended, orderAbi, type Config, inspectOrder } from './order.ts';
+import { r7Abi as orderAbi } from '../r7-abi.ts';
+import { intended, type Config, inspectOrder } from './order.ts';
 
 // Rust timestamps the authenticated reply in wall time. The escrow can simulate
 // that read only once the relevant RPC has mined a block at or after it.

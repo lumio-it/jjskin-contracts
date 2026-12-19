@@ -1,5 +1,5 @@
 import type { Address, Hex } from 'viem';
-import type { Order } from '../permissionless/orders.ts';
+import type { Order } from './orders.ts';
 
 export function orderMessage(
   escrow: Address,
@@ -13,5 +13,5 @@ export function orderMessage(
 };
 export function quoteMessages(
   input: { escrow: Address; order: Order; started: number; observed: number },
-  chainId?: 1 | 23295,
+  chainId: 1 | 23295,
 ): { orderId: Hex; statement: Hex };

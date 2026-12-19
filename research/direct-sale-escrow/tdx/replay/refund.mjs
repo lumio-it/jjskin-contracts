@@ -1,7 +1,7 @@
 // A private recovery record supplies the order. The imported file supplies evidence only.
 import { createPublicClient, custom, getAddress } from 'viem';
 import { ethereumDeployment, pinnedReceipt } from '../../extension/ethereum.mjs';
-import { restoreOpening, selectObserver, settlementCall } from '../permissionless/client.ts';
+import { restoreOpening, selectObserver, settlementCall } from './client.ts';
 import { registryPins } from './registry-checkout.mjs';
 import { checkoutFees } from './wallet-checkout.mjs';
 import { readPaymentReceipt } from './seller-payment.mjs';

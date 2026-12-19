@@ -12,12 +12,12 @@ import {
   isAddressEqual,
   keccak256,
   numberToHex,
-  parseAbi,
   recoverAddress,
   sha256,
   zeroAddress,
 } from 'viem';
-import { settlementCall } from './client.ts';
+import { settlementCall } from './settlement.ts';
+import { r7Abi as abi } from './r7-abi.ts';
 import { circleUSDC } from '../../extension/domain/ethereum.ts';
 import {
   type Manifest,
@@ -46,20 +46,6 @@ type Source = Readonly<{ signer: Address; header: Hex }>;
 const REGISTRATION_WINDOW_SECONDS = 30 * 60;
 const BLOCKHASH_HISTORY = 256n;
 const BOUND = 1; // R7Messages.State.Bound
-const abi = parseAbi([
-  'struct Order { address seller; address buyer; uint64 sellerSteamId; uint64 buyerSteamId; uint64 offerId; uint64[] assetIds; uint96 amount; bytes32 nonce; uint64 fundBy; }',
-  'function fundAndBind(Order,bytes32,bytes,uint64,uint64,bytes) returns (bytes32)',
-  'function register(bytes32,address,bytes32,bytes,bytes)',
-  'function paymentToken() view returns (address)',
-  'function steamVerifier() view returns (address)',
-  'function versions(bytes32) view returns (bytes32,bytes32)',
-  'function active(bytes32,address) view returns (bool)',
-  'function observers(bytes32,address) view returns (bytes32,uint64,uint64)',
-  'function verify(bytes32,uint64,bytes32,uint64,bytes) view returns (bool)',
-  'function escrows(bytes32) view returns (address,uint96,address,uint8,uint64,uint64)',
-  'function policies(bytes32) view returns (bytes32,uint64,uint64)',
-]);
-
 async function checkedHead(chain: Chain) {
   if ((await chain.getChainId()) !== 1) throw Error('Wrong chain');
   return chain.getBlock({ blockTag: 'latest' });

@@ -4,11 +4,11 @@ import {
   getAddress,
   hashTypedData,
   isAddressEqual,
-  parseAbi,
   verifyTypedData,
   type PublicClient,
 } from 'viem';
 import { z } from 'zod';
+import { r7Abi as orderAbi } from '../r7-abi.ts';
 import { isAccount, isId } from '../../../extension/domain/offer.ts';
 import {
   verifierVersion,
@@ -28,18 +28,6 @@ export type Config = Readonly<{
   classId: string;
   mode: 'fork' | 'mainnet';
 }>;
-
-export const orderAbi = parseAbi([
-  'struct Order { address seller; address buyer; uint64 sellerSteamId; uint64 buyerSteamId; uint64 offerId; uint64[] assetIds; uint96 amount; bytes32 nonce; uint64 fundBy; }',
-  'function hashQuote(Order,bytes32) view returns (bytes32)',
-  'function hashOrder(Order) view returns (bytes32)',
-  'function usedOffer(address,uint64) view returns (bool)',
-  'function usedNonce(address,bytes32) view returns (bool)',
-  'function escrows(bytes32) view returns (address,uint96,address,uint8,uint64,uint64)',
-  'function policies(bytes32) view returns (bytes32,uint64,uint64)',
-  'event FundedAndBound(bytes32 indexed orderId,address indexed seller,address indexed buyer,uint96 amount,uint64 offerId)',
-  'event Resolved(bytes32 indexed orderId,uint8 state,uint64 indexed tradeId)',
-]);
 
 export function intended(config: Config) {
   const { terms, release, orderId, item, deploymentBlock, maxFeePerGasWei, mode } = config;

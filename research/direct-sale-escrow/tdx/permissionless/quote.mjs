@@ -24,7 +24,7 @@ export function orderMessage(escrow, order, chainId) {
   };
 }
 
-export function quoteMessages({ escrow, order, started, observed }, chainId = 23295) {
+export function quoteMessages({ escrow, order, started, observed }, chainId) {
   const sale = orderMessage(escrow, order, chainId);
   const orderId = hashTypedData(sale);
   const pending = {

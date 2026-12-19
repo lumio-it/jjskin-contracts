@@ -8,7 +8,7 @@ import { encodeFunctionData, encodeDeployData, getAddress, keccak256, sha256 } f
 import { circleUSDC } from '../../extension/domain/ethereum.ts';
 import { verifierVersion } from '../../extension/infrastructure/verifier-policy.ts';
 import { localFork, mined } from '../replay/local-fork.mjs';
-import { guest } from './client.ts';
+import { guest } from './guest-id.ts';
 import { checkedDeployment, r7RegistrationCall } from './r7-client.ts';
 
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));

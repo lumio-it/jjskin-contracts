@@ -152,8 +152,8 @@ export async function checkWalletBuild() {
     write: false,
     metafile: true,
   });
-  assert.ok(
-    Object.keys(result.metafile.inputs).some((file) => file.includes('@metamask/providers/')),
-  );
+  const inputs = Object.keys(result.metafile.inputs).map((file) => file.replaceAll('\\', '/'));
+  assert.ok(inputs.some((file) => file.includes('@metamask/providers/')));
+  assert.ok(!inputs.some((file) => file.includes('tdx/replay/')), 'Legacy checkout bundled in R7');
   assert.ok(!result.outputFiles[0].text.includes('localForkRequest'));
 }

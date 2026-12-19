@@ -15,9 +15,8 @@ import {
   verifyTypedData,
 } from 'viem';
 import { escrowAbi } from './escrow-abi.mjs';
-import { quoteMessages } from './quote.mjs';
+import { quoteMessages } from '../permissionless/quote.mjs';
 import {
-  checkoutGas,
   ethereumDeployment,
   matchesDeployment,
   matchesPinnedOrder,
@@ -26,7 +25,8 @@ import {
 import { checkPending, verifyRegistryTerms } from './registry-checkout.mjs';
 
 import { display, validUnits } from '../../exchange/protocol.mjs';
-export class CheckoutError extends Error {}
+import { CheckoutError, checkoutFees } from '../../extension/infrastructure/checkout-fees.ts';
+export { CheckoutError, checkoutFees };
 function check(ok, text = 'The signed order could not be verified. Refresh it in Steam.') {
   if (!ok) throw new CheckoutError(text);
 }
@@ -251,48 +251,6 @@ export function verifyDepositEvents(receipt, deal, token) {
       isAddressEqual(funded.buyer, order.buyer) &&
       isAddressEqual(funded.seller, order.seller),
   );
-}
-
-// MetaMask extension connections can reject eth_maxPriorityFeePerGas (-32601).
-// Use the median of five per-block median tips so a single spike cannot set it.
-async function priorityFee(client) {
-  const history = await client.getFeeHistory({
-    blockCount: 5,
-    blockTag: 'latest',
-    rewardPercentiles: [50],
-  });
-  const rewards = history.reward;
-  check(
-    rewards?.length === 5 &&
-      rewards.every((row) => row.length === 1 && typeof row[0] === 'bigint' && row[0] >= 0n),
-    'Wallet fee history is incomplete. Check the Ethereum network and retry.',
-  );
-  return rewards.map(([tip]) => tip).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))[2];
-}
-
-// Only the reviewed build sets the fee ceiling. A quote cannot change it.
-export async function checkoutFees(client, stage, transaction, cap) {
-  const message = 'Network costs exceed the reviewed fee limit. Wait and refresh the quote.';
-  check(Number.isSafeInteger(cap) && cap > 0, 'Missing reviewed fee limit.');
-  const maxFee = BigInt(cap);
-  const gas = checkoutGas[stage];
-  const [head, priority, estimate] = await Promise.all([
-    client.getBlock({ blockTag: 'latest' }),
-    priorityFee(client),
-    client.estimateGas(transaction),
-  ]);
-  check(
-    typeof head.baseFeePerGas === 'bigint' &&
-      priority >= 0n &&
-      head.baseFeePerGas + priority <= maxFee,
-    message,
-  );
-  check(estimate > 0n && estimate <= gas, 'Transaction exceeds the reviewed gas limit.');
-  return {
-    gas: numberToHex(gas),
-    maxFeePerGas: numberToHex(maxFee),
-    maxPriorityFeePerGas: numberToHex(priority),
-  };
 }
 
 export function walletCheckout(provider, record, deployment = ethereumDeployment) {
