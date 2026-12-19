@@ -1,0 +1,17 @@
+[package]
+name = "tdx-registration"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+bincode = "1.3"
+hex = "0.4"
+anyhow = "1"
+risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["std", "client", "disable-dev-mode"] }
+
+[build-dependencies]
+risc0-build = "=3.0.7"
+
+[package.metadata.risc0]
+methods = ["guest"]

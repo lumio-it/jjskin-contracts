@@ -1,0 +1,18 @@
+{
+  "linux-image-7.0.0-1021-gcp": {
+    "filename": "pool/main/l/linux-signed-gcp-7.0/linux-image-7.0.0-1021-gcp_7.0.0-1021.23~24.04.1_amd64.deb",
+    "sha256": "6d4884569dc80aea9913e03c0a83b6ada443c3f75a6c78bfc374c927b6e3ee1b"
+  },
+  "linux-modules-7.0.0-1021-gcp": {
+    "filename": "pool/main/l/linux-gcp-7.0/linux-modules-7.0.0-1021-gcp_7.0.0-1021.23~24.04.1_amd64.deb",
+    "sha256": "96ae6aabc1f1fe50d85a23fba5d8765b12d76311754bde83ce4c1bcc94616ac0"
+  },
+  "systemd-boot-efi": {
+    "filename": "pool/universe/s/systemd/systemd-boot-efi_255.4-1ubuntu8.19_amd64.deb",
+    "sha256": "bf0b34686502dc217f4978d23c4e5e6bbaab2086ae6e47d3a472b923a3899391"
+  },
+  "systemd-ukify": {
+    "filename": "pool/universe/s/systemd/systemd-ukify_255.4-1ubuntu8.19_all.deb",
+    "sha256": "e341026ffd1fead20084fcb3efa8acd716ca8b10ac1e31d88a915915897dc24e"
+  }
+}

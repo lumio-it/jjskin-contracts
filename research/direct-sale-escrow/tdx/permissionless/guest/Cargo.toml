@@ -1,0 +1,22 @@
+[package]
+name = "qualify-tdx"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+p256 = { git = "https://github.com/risc0/RustCrypto-elliptic-curves", rev = "bb0f51ad3ba81585f36ea8a1ea81093d8664b195", default-features = false, features = ["ecdsa"] }
+rustls-pki-types = { version = "1.16", default-features = false }
+dcap-qvl = { version = "=0.7.1", default-features = false, features = ["std", "rustcrypto", "default-x509"] }
+serde_json = "1"
+sha2 = "0.10"
+risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[package.metadata.risc0]
+rustc-flags = ["-Zlocation-detail=none"]

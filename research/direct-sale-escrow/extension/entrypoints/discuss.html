@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" class="jjskin-page">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Discuss a price · JJSKIN</title>
+    <link rel="icon" href="/jjskin.png" />
+    <link rel="stylesheet" href="../page-fonts.css" />
+    <link rel="stylesheet" href="../marketplace.css" />
+    <link rel="stylesheet" href="../checkout.css" />
+    <link rel="stylesheet" href="../discuss.css" />
+    <script type="module" src="../ui/discuss.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img class="wordmark" src="/logo-full.svg" alt="JJSKIN" width="84" height="32" />
+        <span id="offer"></span>
+      </header>
+      <div id="review">
+        <section id="deal" hidden>
+          <div class="inventory">
+            <h1 id="heading">Steam request</h1>
+            <span id="items"></span>
+          </div>
+          <ul id="previews" aria-labelledby="heading"></ul>
+          <details>
+            <summary>Steam IDs and wallets</summary>
+            <dl>
+              <dt>Buyer</dt>
+              <dd id="buyer"></dd>
+              <dt>Seller</dt>
+              <dd id="seller"></dd>
+              <dt>Item classes</dt>
+              <dd id="classes"></dd>
+            </dl>
+            <div id="wallets"></div>
+          </details>
+        </section>
+        <section id="decision" aria-label="Price discussion">
+          <div id="proposal" hidden>
+            <h2 id="state" aria-live="polite"></h2>
+            <p id="amount"></p>
+            <p id="expires"></p>
+            <div id="price" hidden>
+              <label id="label" for="input">Your price</label>
+              <div class="entry">
+                <input
+                  id="input"
+                  inputmode="decimal"
+                  placeholder="0.00"
+                  maxlength="30"
+                  autocomplete="off"
+                  aria-describedby="currency status"
+                />
+                <span id="currency">USDC</span>
+              </div>
+            </div>
+          </div>
+          <p id="status" role="status">Checking the Steam offer…</p>
+          <div id="buttons"></div>
+          <p id="safety" hidden>Keep the offer pending. Signing a price moves no funds or items.</p>
+        </section>
+      </div>
+      <footer>
+        <button id="refresh" hidden>Refresh</button>
+        <button id="disconnect" hidden>Disconnect Steam</button>
+      </footer>
+    </main>
+  </body>
+</html>

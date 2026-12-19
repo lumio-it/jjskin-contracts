@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" class="jjskin-page">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Steam offer · JJSKIN</title>
+    <link rel="icon" href="/jjskin.png" />
+    <link rel="stylesheet" href="/r7.css" />
+    <script type="module" src="/r7.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img class="wordmark" src="/logo-full.svg" alt="JJSKIN" width="84" height="32" /><span
+          id="network"
+        ></span>
+      </header>
+      <section aria-label="Steam offer">
+        <div class="identity">
+          <span id="offer"></span>
+          <span id="role"></span>
+          <button
+            type="button"
+            hidden
+            id="refresh"
+            aria-label="Refresh status"
+            title="Refresh status"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6m-5 3a8 8 0 0 0 14 4l3-3m0 6v-6h-6" />
+            </svg>
+          </button>
+        </div>
+        <div id="item"></div>
+        <div class="total">
+          <p id="amount">1.00 <span>USDC</span></p>
+          <p id="fee">Escrow fee <strong>0 USDC</strong></p>
+        </div>
+      </section>
+      <ol aria-label="Trade progress">
+        <li><span aria-hidden="true">1</span><span>Quote</span></li>
+        <li><span aria-hidden="true">2</span><span>Pay</span></li>
+        <li><span aria-hidden="true">3</span><span id="outcome">Refund</span></li>
+      </ol>
+      <div class="state" role="status" aria-atomic="true">
+        <h1 id="status">Checking order…</h1>
+        <span id="prompt" hidden></span>
+      </div>
+      <button type="button" disabled id="action">Connect MetaMask</button>
+      <p id="caution">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.1" />
+        </svg>
+        Refund test · Do not send items
+      </p>
+      <a id="tx" hidden target="_blank" rel="noopener noreferrer">View transaction ↗</a>
+      <details>
+        <summary>Order details <span id="short-contract"></span></summary>
+        <div id="verify" hidden>
+          <div>
+            <a id="contract-link" target="_blank" rel="noopener noreferrer">View on Etherscan ↗</a>
+            <button id="copy" type="button" aria-live="polite">Copy contract</button>
+            <p>Never transfer funds directly</p>
+          </div>
+        </div>
+        <dl>
+          <dt>Steam asset</dt>
+          <dd id="asset"></dd>
+          <dt>Buyer</dt>
+          <dd id="buyer"></dd>
+          <dt>Seller</dt>
+          <dd id="seller"></dd>
+          <dt>Escrow</dt>
+          <dd id="contract"></dd>
+          <dt>USDC</dt>
+          <dd id="token"></dd>
+          <dt>Order</dt>
+          <dd id="digest"></dd>
+          <dt>Registry</dt>
+          <dd id="registry"></dd>
+          <dt>Version</dt>
+          <dd id="version"></dd>
+          <dt>Deposit before</dt>
+          <dd id="deadline"></dd>
+        </dl>
+        <p>
+          Gas is paid in ETH. Keep this browser profile for recovery. If the verifier goes offline,
+          the refund may be delayed indefinitely.
+        </p>
+      </details>
+    </main>
+  </body>
+</html>
