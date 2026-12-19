@@ -60,14 +60,15 @@ pub(super) async fn authenticated(body: Value, prefix: &str, query: Query) -> Re
         stream.shutdown().await?;
         Ok::<_, anyhow::Error>(())
     };
-    let prove = steam_tls::prove_on(
+    // Keep both MPC futures off the test thread's stack.
+    let prove = Box::pin(steam_tls::prove_on(
         prover,
         roots.clone(),
         request.clone(),
         prefix.len(),
         async { Ok(client) },
-    );
-    let verify = steam_tls::authenticate(notary, roots);
+    ));
+    let verify = Box::pin(steam_tls::authenticate(notary, roots));
     let (_, _, (_, transcript)) = timeout(Duration::from_secs(30), async {
         tokio::try_join!(origin, prove, verify)
     })

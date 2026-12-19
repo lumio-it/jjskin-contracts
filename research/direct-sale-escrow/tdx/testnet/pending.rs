@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tiny_keccak::{Hasher, Keccak};
-use tlsn::transcript::PartialTranscript;
+use tlsn::transcript::{Direction, PartialTranscript};
 
 use super::identity::Identity;
 use super::steam_tls::{HOST, decode};
@@ -127,14 +127,18 @@ pub fn read(data: &PartialTranscript, query: Query) -> Result<Value> {
     let prefix = format!(
         "GET /IEconService/{endpoint}?format=json&get_descriptions=0&{parameter}&access_token="
     );
-    let request = data.sent_unsafe();
     let ranges = data.sent_unauthed();
     let mut hidden = ranges.iter();
     let token = hidden.next().context("missing hidden range")?;
     ensure!(hidden.next().is_none() && token.start == prefix.len() && token.len() > 30);
-    ensure!(request.starts_with(prefix.as_bytes()) && data.received_unauthed().is_empty());
+    ensure!(data.received_unauthed().is_empty());
+    // TLSN iterates authenticated bytes only. With one hidden token, the
+    // verified HTTP suffix starts immediately after the verified prefix.
+    let mut request = data.iter(Direction::Sent);
+    ensure!(request.by_ref().take(prefix.len()).eq(prefix.bytes()));
+    let headers: Vec<_> = request.collect();
     // Hyper may serialize these three headers in a different order.
-    let suffix = std::str::from_utf8(&request[token.end..])?
+    let suffix = std::str::from_utf8(&headers)?
         .strip_prefix(" HTTP/1.1\r\n")
         .context("HTTP")?
         .strip_suffix("\r\n\r\n")
@@ -149,7 +153,8 @@ pub fn read(data: &PartialTranscript, query: Query) -> Result<Value> {
                 &format!("host: {HOST}")
             ]
     );
-    decode(data.received_unsafe())
+    let response: Vec<_> = data.iter(Direction::Received).collect();
+    decode(&response)
 }
 
 pub(super) type Word = [u8; 32];

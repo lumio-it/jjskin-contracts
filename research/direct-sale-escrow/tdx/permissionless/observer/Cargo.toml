@@ -8,7 +8,7 @@ publish = false
 k256 = { version = "0.13.4", default-features = false, features = ["ecdsa", "std"] }
 tiny-keccak = { version = "2", features = ["keccak"] }
 rand = { version = "0.8.5" }
-tlsn = { git = "https://github.com/tlsnotary/tlsn.git", tag = "v0.1.0-alpha.15", features = ["mozilla-certs"] }
+tlsn = { git = "https://github.com/tlsnotary/tlsn.git", tag = "v0.1.0-beta.1", features = ["mozilla-certs"] }
 anyhow = "1"
 futures-util = { version = "0.3", features = ["io"] }
 hex = { version = "0.4" }
