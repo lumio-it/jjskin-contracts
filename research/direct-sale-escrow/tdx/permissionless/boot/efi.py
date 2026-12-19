@@ -35,6 +35,7 @@ def _authentihash(pe, raw):
 
 
 IMAGE = Path(__file__).with_name("r7-image.json")
+CANDIDATE = Path(__file__).with_name("beta-image.json")
 
 
 def measured_apps(image):

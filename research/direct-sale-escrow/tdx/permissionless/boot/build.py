@@ -17,7 +17,7 @@ from pathlib import Path
 import pefile
 import ziglang
 
-from efi import IMAGE
+from efi import CANDIDATE, IMAGE
 
 HERE = Path(__file__).resolve().parent
 KERNEL = "7.0.0-1021-gcp"
@@ -164,9 +164,10 @@ if __name__ == "__main__":
     parser.add_argument("--cache", required=True, type=Path)
     parser.add_argument("--observer", required=True, type=Path)
     parser.add_argument("--fetch", action="store_true")
+    parser.add_argument("--candidate", action="store_true", help="Check the unregistered TLSNotary beta image")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    expected = json.loads(IMAGE.read_text())
+    expected = json.loads((CANDIDATE if args.candidate else IMAGE).read_text())
     with tempfile.TemporaryDirectory() as tmp:
         image, manifest = build(Path(tmp), args.cache, args.observer, args.fetch, expected)
     if manifest != expected:

@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from efi import IMAGE
+from efi import CANDIDATE, IMAGE
 from handoff import inspect
 
 
@@ -16,3 +16,12 @@ class Release(unittest.TestCase):
         self.assertIs(profile["authorizedForSettlement"], False)
         with self.assertRaisesRegex(ValueError, "different EFI"):
             inspect(profile, b"other", ())
+
+    def test_beta_is_not_the_measured_workload(self):
+        measured = json.loads(IMAGE.read_text())
+        beta = json.loads(CANDIDATE.read_text())
+        self.assertIs(beta["authorizedForSettlement"], False)
+        a, b = measured.pop("sha256"), beta.pop("sha256")
+        self.assertEqual(measured, beta)
+        self.assertEqual(a.keys(), b.keys())
+        self.assertEqual({k for k in a if a[k] != b[k]}, {"observer", "initrd", "efi"})
