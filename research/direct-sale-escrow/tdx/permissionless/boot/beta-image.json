@@ -1,0 +1,15 @@
+{
+  "authorizedForSettlement": false,
+  "cmdline": "console=ttyS0,115200n8 rdinit=/init panic=-1 quiet module.sig_enforce=1 init_on_alloc=1",
+  "format": "jjskin-uki-review-v1",
+  "sha256": {
+    "efi": "63fd2318422b6b6317c11653ebd210f3467192b9f0f1131a5cce6b04d36be234",
+    "gve.ko": "1181e6df020b35d50e043ac3feeaa208edf37ee118770c8e755795a9de626f62",
+    "init": "34e0a280b111c93944d8eaff97022de47f297e07782a1878033317648f8f9a1f",
+    "initrd": "a662a4bb9054f8bd4960dc43b70137d072dc52848da4dc4053b76af20e05fafb",
+    "kernel": "0fc5131824c3a204654c1086562c5c1865497818cf95832a3eb1a88f50b76251",
+    "observer": "bb8cfd1aa1be2d0d28d75b4a1aa07c651d39440f97a61f2813a5cb4561aafaa3",
+    "stub": "f3ff12dda94ade395e46c69b542a6e731d19e2be63995c63f8929ad17546b0d0",
+    "tdx-guest.ko": "6ef872c1a02db879019c987b98b127bd7c070a5cbe42b815931ea0c4aadde1cb"
+  }
+}

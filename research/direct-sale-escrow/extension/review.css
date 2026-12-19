@@ -1,0 +1,216 @@
+details.jjskin-p2p .jjskin-overview {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 0 0 12px;
+}
+details.jjskin-p2p .jjskin-overview dd {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 30px;
+}
+details.jjskin-p2p .jjskin-overview .jjskin-amount {
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: -0.025em;
+  color: #fff;
+}
+details.jjskin-p2p .jjskin-terms {
+  border-top: 1px solid var(--jj-rule);
+  padding: 8px 0;
+}
+details.jjskin-p2p .jjskin-terms > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  line-height: 24px;
+}
+details.jjskin-p2p .jjskin-terms .jjskin-recipient {
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  text-align: left;
+  user-select: all;
+  padding-bottom: 4px;
+}
+details.jjskin-p2p .jjskin-disclosure {
+  min-width: 0;
+}
+details.jjskin-p2p .jjskin-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0 24px;
+  margin-top: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--jj-rule);
+}
+details.jjskin-p2p .jjskin-disclosure[open] {
+  flex-basis: 100%;
+}
+details.jjskin-p2p .jjskin-disclosure > summary {
+  color: var(--jj-text);
+  font-weight: 550;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+details.jjskin-p2p .jjskin-disclosure > summary:hover {
+  color: white;
+}
+details.jjskin-p2p .jjskin-disclosure > summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+details.jjskin-p2p .jjskin-disclosure[open] > summary::after {
+  transform: rotate(225deg);
+}
+details.jjskin-p2p .jjskin-disclosure .jjskin-ids {
+  padding: 4px 0 12px;
+  margin: 0;
+  border: none;
+}
+details.jjskin-p2p .jjskin-disclosure .jjskin-ids > div {
+  display: block;
+  padding-top: 6px;
+  line-height: 20px;
+}
+details.jjskin-p2p .jjskin-disclosure .jjskin-ids dd {
+  text-align: left;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  user-select: all;
+}
+details.jjskin-p2p canvas {
+  display: block;
+  margin: 12px auto;
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+details.jjskin-p2p .jjskin-notice {
+  border-top: 1px solid var(--jj-rule);
+  padding: 12px 0 2px;
+}
+details.jjskin-p2p button.jjskin-confirm {
+  width: 100%;
+  min-height: 48px;
+  background: var(--jj-accent);
+  border-radius: 8px;
+  color: var(--jj-page);
+  font-size: 16px;
+  font-weight: 500;
+  margin: 12px 0 2px;
+}
+details.jjskin-p2p button.jjskin-confirm:hover {
+  background: color-mix(in srgb, var(--jj-accent) 90%, white);
+  text-decoration: none;
+}
+details.jjskin-p2p button.jjskin-confirm:disabled {
+  background: var(--jj-raised);
+  color: var(--jj-muted);
+  cursor: wait;
+}
+@container (max-width: 320px) {
+  details.jjskin-p2p .jjskin-overview {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+details.jjskin-p2p[open] > summary .jjskin-summary-amount {
+  display: none;
+}
+details.jjskin-p2p .jjskin-receipt {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+details.jjskin-p2p .jjskin-sale .jjskin-overview {
+  display: block;
+  padding-bottom: 8px;
+}
+details.jjskin-p2p .jjskin-sale .jjskin-item-name {
+  color: var(--jj-text);
+  font-weight: 550;
+}
+details.jjskin-p2p .jjskin-sale .jjskin-estimate {
+  font-size: 12px;
+  color: var(--jj-muted);
+  margin: 4px 0 12px;
+}
+details.jjskin-p2p .jjskin-code {
+  border-block: 1px solid var(--jj-rule);
+  padding: 12px 0;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+details.jjskin-p2p .jjskin-code canvas {
+  display: block;
+  justify-self: center;
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+details.jjskin-p2p .jjskin-code div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+}
+details.jjskin-p2p .jjskin-code a {
+  font: inherit;
+  font-size: 13px;
+  color: var(--jj-text);
+}
+details.jjskin-p2p .jjskin-copy {
+  font-family: inherit;
+  font-weight: 550;
+  font-size: 13px;
+  line-height: 20px;
+  color: #fff;
+  background: var(--jj-raised);
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+details.jjskin-p2p .jjskin-copy:hover {
+  background: var(--jj-hover);
+}
+details.jjskin-p2p .jjskin-code code {
+  user-select: all;
+  overflow-wrap: anywhere;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  text-wrap: balance;
+}
+details.jjskin-p2p .jjskin-code p {
+  font-size: 12px;
+  color: var(--jj-muted);
+}
+@container (min-width: 520px) {
+  details.jjskin-p2p .jjskin-receipt {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--jj-rule);
+  }
+  details.jjskin-p2p .jjskin-code {
+    border: 0;
+    padding: 0;
+  }
+}

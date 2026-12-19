@@ -1,0 +1,11 @@
+[profile.default]
+solc = "0.8.33"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+fs_permissions = [
+    { access = "read", path = "./test/tdx-headers.json" },
+    { access = "read", path = "./test/tdx-vectors.json" },
+    { access = "read", path = "./test/r7-vectors.json" },
+]

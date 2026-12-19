@@ -1,0 +1,12 @@
+{
+  "status": "attested",
+  "workload": "0x0e382ff82ddb2bb5d4cd6c175af3f2e66b08d7f86deaba14e711ae43b114d8cf",
+  "efiSha256": "7dd6c474eaa5694ea0343640c1cf23aaa62ca590a5590c5f3ff3fe2a1bd14aa6",
+  "authorizedForSettlement": false,
+  "guestId": "0x32a7fcaadea43adb32e986ae541e345b120e4fad54bbeac959a460b9eda54148",
+  "version": "0x34de3e5092231e3f60ae5ca53803796e1b00b59a93bf7c6084ccea030f28d147",
+  "creationCode": {
+    "R7SteamTradeEscrow": "0xbd1a467d2ce129fd4bc0eeeab6b47ac115311353bc924b77304f36c39b50064b",
+    "EthereumVerifierRegistry": "0x7c8a0cd816377221ebee22e8a871e1f9d82ce4c06edd5b01887caf75c553119d"
+  }
+}

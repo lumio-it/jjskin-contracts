@@ -1,0 +1,63 @@
+/* The effective .dark theme in apps/dapp, scoped to our UI on Steam. */
+html.jjskin-page,
+details.jjskin-p2p {
+  --jj-page: #121212;
+  --jj-card: #1a1a1a;
+  --jj-raised: #1e1e1e;
+  --jj-hover: #262626;
+  --jj-text: rgb(255 255 255 / 87%);
+  --jj-muted: rgb(255 255 255 / 60%);
+  --jj-rule: rgb(255 255 255 / 8%);
+  --jj-accent: #e89b3e;
+  --jj-critical: #f87171;
+  --jj-body: 'JJSKIN DM Sans', system-ui, sans-serif;
+  --jj-heading: 'JJSKIN Space Grotesk', system-ui, sans-serif;
+  font-family: var(--jj-body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  background: var(--jj-page);
+  color: var(--jj-text);
+}
+
+/* Product names match the browse card heading. Keep metadata in the body face. */
+details.jjskin-p2p .jjskin-prices dt,
+html.jjskin-page #previews li {
+  font-family: var(--jj-heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--jj-text);
+}
+details.jjskin-p2p .jjskin-prices small,
+html.jjskin-page #previews small {
+  display: block;
+  font-family: var(--jj-body);
+  color: var(--jj-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ConditionBadge's text colors. Never infer rarity from the exterior. */
+:is(#your_slots, #their_slots, #inventories, .jjskin-p2p, .jjskin-page) [data-jjskin-grade='FN'] {
+  --jj-wear: #4ade80;
+}
+:is(#your_slots, #their_slots, #inventories, .jjskin-p2p, .jjskin-page) [data-jjskin-grade='MW'] {
+  --jj-wear: #2dd4bf;
+}
+:is(#your_slots, #their_slots, #inventories, .jjskin-p2p, .jjskin-page) [data-jjskin-grade='FT'] {
+  --jj-wear: #fbbf24;
+}
+:is(#your_slots, #their_slots, #inventories, .jjskin-p2p, .jjskin-page) [data-jjskin-grade='WW'] {
+  --jj-wear: #fb923c;
+}
+:is(#your_slots, #their_slots, #inventories, .jjskin-p2p, .jjskin-page) [data-jjskin-grade='BS'] {
+  --jj-wear: #f87171;
+}
+:is(details.jjskin-p2p, html.jjskin-page) small [data-jjskin-grade] {
+  color: var(--jj-wear);
+  font-weight: 600;
+}
+
+:is(details.jjskin-p2p, html.jjskin-page) :is(button, input) {
+  font-family: inherit;
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JJSKIN · Steam trade inspector</title>
+    <link rel="stylesheet" href="../popup.css" />
+    <script type="module" src="../ui/inspector.ts"></script>
+  </head>
+  <body>
+    <header>
+      <img class="wordmark" src="/logo-full.svg" alt="JJSKIN" width="84" height="32" />
+      <small>Read-only preview</small>
+    </header>
+    <main>
+      <h1>Review a Steam trade</h1>
+      <input id="file" type="file" accept=".json,application/json" hidden />
+      <button id="import">Import trade snapshot</button>
+      <section aria-live="polite">
+        <h2 id="headline">No snapshot loaded</h2>
+        <p id="message">
+          Choose a JSON file with the offer and its trade record. The file stays on this device.
+        </p>
+        <dl></dl>
+      </section>
+      <footer>
+        This tool only compares records in the file. Never use it to authorize payment or delivery.
+      </footer>
+    </main>
+  </body>
+</html>

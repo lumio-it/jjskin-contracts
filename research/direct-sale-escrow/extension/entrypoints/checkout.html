@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" class="jjskin-page">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Review deposit · JJSKIN</title>
+    <link rel="icon" href="/jjskin.png" />
+    <link rel="stylesheet" href="../page-fonts.css" />
+    <link rel="stylesheet" href="../marketplace.css" />
+    <link rel="stylesheet" href="../checkout.css" />
+    <script type="module" src="../ui/checkout.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img class="wordmark" src="/logo-full.svg" alt="JJSKIN" width="84" height="32" />
+        <span id="network"></span>
+      </header>
+      <h1>Review deposit</h1>
+      <section hidden>
+        <p id="item"></p>
+        <p id="amount"></p>
+        <p id="terms">
+          Test tokens have no cash value. JJSKIN charges no fee. MetaMask shows network fees in
+          TEST.
+        </p>
+        <dl>
+          <dt>Buyer</dt>
+          <dd id="buyer"></dd>
+          <dt>Seller</dt>
+          <dd id="seller"></dd>
+          <dt>Escrow</dt>
+          <dd id="contract"></dd>
+          <dt id="asset-label">Test token</dt>
+          <dd id="token"></dd>
+        </dl>
+        <p id="expiry"></p>
+      </section>
+      <p id="status" role="status">Checking the signed quote…</p>
+      <button type="button" disabled hidden>Connect MetaMask</button>
+      <a hidden target="_blank" rel="noopener noreferrer">View transaction ↗</a>
+      <p id="bookmark" hidden>Bookmark this page to check the payment later.</p>
+    </main>
+  </body>
+</html>

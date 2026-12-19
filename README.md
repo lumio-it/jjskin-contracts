@@ -1,5 +1,7 @@
 # JJSKIN Smart Contracts
 
+> **Ethereum R7** · [Direct Steam trading research and reproducible tests](research/direct-sale-escrow/README.md). R7 has no live deposit address. The deployment table below covers the separate Arbitrum contracts.
+
 Solidity smart contracts for the [JJSKIN](https://jjskin.com) CS2 skin marketplace. Trustless escrow trading with USDC on Arbitrum One.
 
 ## Deployed Contracts (Arbitrum One)

@@ -1,0 +1,42 @@
+{
+  "name": "jjskin-trade-assistant",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "wxt",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "build": "node script/package.mjs dist",
+    "test": "node --test test/prices.test.mjs test/listings.test.mjs test/offer-routing.test.mjs test/domain.test.mjs",
+    "test:browser": "node --test test/extension-browser.test.mjs",
+    "format:check": "prettier --check 'extension/**/*.ts' 'exchange/*.d.mts' 'tdx/replay/*.d.mts' script/package.mjs wxt.config.ts",
+    "check": "npm run format:check && npm run typecheck && npm test && npm run build && npm run test:browser",
+    "verify": "sh script/check-r7.sh",
+    "verify:fork": "sh script/check-r7.sh fork",
+    "verify:steam": "node --test test/steam-clock.mjs"
+  },
+  "dependencies": {
+    "@metamask/providers": "16.1.0",
+    "buffer": "6.0.3",
+    "events": "3.3.0",
+    "process": "0.11.10",
+    "viem": "2.55.19",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2",
+    "playwright": "1.58.2",
+    "prettier": "3.9.6",
+    "qr": "0.7.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "ws": "8.21.0",
+    "wxt": "0.21.5"
+  },
+  "version": "1.7.4"
+}

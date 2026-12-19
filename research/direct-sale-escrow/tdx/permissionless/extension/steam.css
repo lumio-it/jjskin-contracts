@@ -1,0 +1,17 @@
+button.jjskin-refund-review {
+  display: block;
+  margin: 6px 0 10px auto;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #e89b3e;
+  color: #121212;
+  font:
+    600 14px/20px system-ui,
+    sans-serif;
+  cursor: pointer;
+  max-width: 100%;
+}
+button.jjskin-refund-review:hover {
+  background: #f3af56;
+}

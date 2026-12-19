@@ -1,0 +1,12 @@
+@font-face {
+  font-family: 'JJSKIN DM Sans';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./dm-sans-latin.woff2?inline') format('woff2');
+}
+@font-face {
+  font-family: 'JJSKIN Space Grotesk';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./space-grotesk-latin.woff2?inline') format('woff2');
+}

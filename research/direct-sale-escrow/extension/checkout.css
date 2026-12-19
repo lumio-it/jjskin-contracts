@@ -1,0 +1,134 @@
+:root {
+  color-scheme: dark;
+  font-size: 16px;
+  line-height: 1.5;
+}
+/* Chromium gives extension pages a separate system font on body. */
+body {
+  margin: 0;
+  font: inherit;
+}
+h1,
+h2 {
+  font-family: var(--jj-heading);
+}
+main {
+  max-width: 570px;
+  margin: clamp(16px, 4vh, 48px) auto;
+  padding: 0 24px;
+}
+header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}
+.wordmark {
+  display: block;
+  width: auto;
+  height: 32px;
+}
+header span {
+  margin-left: auto;
+  color: var(--jj-accent);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 24px 0 4px;
+}
+p {
+  margin: 6px 0;
+  color: var(--jj-muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+#item {
+  font-family: var(--jj-heading);
+  color: var(--jj-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+#amount {
+  margin: 16px 0 0;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  color: var(--jj-text);
+  font-variant-numeric: tabular-nums;
+}
+#amount span {
+  color: rgb(255 255 255 / 50%);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 22px;
+  padding: 20px 0;
+  border-block: 1px solid var(--jj-rule);
+  align-items: baseline;
+}
+dt {
+  color: var(--jj-muted);
+  font-size: 14px;
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font:
+    14px/1.5 ui-monospace,
+    monospace;
+  user-select: all;
+}
+#status {
+  color: var(--jj-text);
+  margin: 24px 0 16px;
+}
+button {
+  border: 0;
+  border-radius: 8px;
+  background: var(--jj-accent);
+  color: var(--jj-page);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  padding: 12px 20px;
+  width: 100%;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+button:enabled:hover {
+  background: color-mix(in srgb, var(--jj-accent) 90%, white);
+}
+a {
+  color: var(--jj-accent);
+  overflow-wrap: anywhere;
+}
+a:not([hidden]) {
+  display: block;
+  margin-top: 16px;
+}
+@media (max-width: 500px) {
+  dl {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+  dd {
+    margin-bottom: 8px;
+  }
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--jj-accent);
+  outline-offset: 3px;
+}
