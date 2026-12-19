@@ -3,7 +3,6 @@ mod identity;
 mod orders;
 mod pending;
 mod settlement;
-#[allow(dead_code)]
 mod steam_tls;
 
 use anyhow::{Context, Result, ensure};
@@ -22,7 +21,7 @@ use std::{
 };
 use tlsn::webpki::RootCertStore;
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::{self, AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
     sync::Semaphore,
     time::timeout,
@@ -65,30 +64,54 @@ impl Request {
     }
 }
 
-// Ethereum uses the authenticated Steam timestamp for both scheduling and release.
-fn settlement_time(_init: u64, end: u64) -> Result<u64> {
-    Ok(end)
-}
-
 fn now() -> Result<u64> {
     Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())
 }
 
 type Channel = TlsStream<TcpStream>;
 
-async fn read(socket: Channel, nonce: &Word, query: Query) -> Result<(Channel, Value)> {
-    let (mut socket, data) = steam_tls::authenticate(socket, RootCertStore::mozilla()).await?;
-    let answer = pending::read(&data, query)?;
-    socket.write_all(nonce).await?;
-    socket.flush().await?;
-    Ok((socket, answer))
+// MPC bytes can end with any prefix of a delimiter. Frame only the
+// Observer-to-worker direction so every partial write is forwarded immediately.
+// A zero-length frame ends one round, followed by the next round or a receipt.
+async fn read(socket: Channel, query: Query, roots: &RootCertStore) -> Result<(Channel, Value)> {
+    const MAX_FRAME: usize = 16 * 1024;
+    let (reader, mut writer) = io::split(socket);
+    let (output, mut frames) = io::duplex(MAX_FRAME);
+    let verify = async {
+        let (stream, data) =
+            steam_tls::authenticate(io::join(reader, output), roots.clone()).await?;
+        let (reader, output) = stream.into_inner();
+        drop(output);
+        Ok::<_, anyhow::Error>((reader, pending::read(&data, query)?))
+    };
+    let relay = async {
+        let mut buf = vec![0u8; MAX_FRAME];
+        loop {
+            let n = frames.read(&mut buf).await?;
+            if n == 0 {
+                return Ok::<_, anyhow::Error>(());
+            }
+            writer.write_u16(n.try_into()?).await?;
+            writer.write_all(&buf[..n]).await?;
+            writer.flush().await?;
+        }
+    };
+    let ((reader, answer), ()) = tokio::try_join!(verify, relay)?;
+    writer.write_u16(0).await?;
+    writer.flush().await?;
+    Ok((reader.unsplit(writer), answer))
 }
 
-async fn session(conn: TcpStream, tls: &TlsAcceptor, machine: &Machine) -> Result<()> {
+async fn session(
+    conn: TcpStream,
+    tls: &TlsAcceptor,
+    machine: &Machine,
+    roots: &RootCertStore,
+    clock: fn(Anchor) -> Result<u64>,
+) -> Result<()> {
     conn.set_nodelay(true)?;
     let mut socket = tls.accept(conn).await?;
-    let nonce = rand::random::<Word>();
-    socket.write_all(&nonce).await?;
+    socket.write_all(b"R7TLSN01").await?;
     socket.flush().await?;
     let len = usize::from(socket.read_u16().await?);
     ensure!((1..=8192).contains(&len));
@@ -97,27 +120,27 @@ async fn session(conn: TcpStream, tls: &TlsAcceptor, machine: &Machine) -> Resul
     // Freeze the chain challenge BEFORE constructing a new interactive session.
     // Canonical hash, timestamp, registration and expiry are enforced by Solidity.
     let (Request { anchor, action }, id) = Request::parse(&buf)?;
-    let (socket, first) = read(socket, &nonce, Query::Offer(id)).await?;
+    let (socket, first) = read(socket, Query::Offer(id), roots).await?;
     let (mut socket, receipt) = match action {
         Action::Pending(intent) => {
-            let (socket, second) = read(socket, &nonce, Query::Offer(id)).await?;
+            let (socket, second) = read(socket, Query::Offer(id), roots).await?;
             (
                 socket,
-                pending_receipt(machine, anchor, now()?, &intent, &first, &second)?,
+                pending_receipt(machine, anchor, clock(anchor)?, &intent, &first, &second)?,
             )
         }
         Action::Settle(opening) => {
             let view = View::read(&first, id)?;
             let (socket, status) = match view.trade {
                 Some(trade) => {
-                    let (socket, record) = read(socket, &nonce, Query::Trade(trade)).await?;
+                    let (socket, record) = read(socket, Query::Trade(trade), roots).await?;
                     (socket, Some(record))
                 }
                 None => (socket, None),
             };
             (
                 socket,
-                opening.settle(machine, anchor, now()?, &view, status.as_ref())?,
+                opening.settle(machine, anchor, clock(anchor)?, &view, status.as_ref())?,
             )
         }
     };
@@ -135,14 +158,7 @@ fn argument<const N: usize>(name: &str) -> Result<[u8; N]> {
     Ok(bytes)
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
-    rustls::crypto::ring::default_provider()
-        .install_default()
-        .ok();
-    let registry = argument("ETHEREUM_REGISTRY")?;
-    let challenge = argument("REGISTRATION_BLOCK_HASH")?;
-    let machine = Arc::new(Machine::boot(registry)?);
+fn ephemeral_tls() -> Result<(TlsAcceptor, Word)> {
     let key = KeyPair::generate()?;
     let cert = CertificateParams::new(vec!["offer.invalid".to_owned()])?.self_signed(&key)?;
     let certificate: Word = Sha256::digest(cert.der().as_ref()).into();
@@ -153,6 +169,18 @@ async fn main() -> Result<()> {
             PrivatePkcs8KeyDer::from(key.serialize_der()).into(),
         )?;
     let tls = TlsAcceptor::from(Arc::new(config));
+    Ok((tls, certificate))
+}
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    rustls::crypto::ring::default_provider()
+        .install_default()
+        .ok();
+    let registry = argument("ETHEREUM_REGISTRY")?;
+    let challenge = argument("REGISTRATION_BLOCK_HASH")?;
+    let machine = Arc::new(Machine::boot(registry)?);
+    let (tls, certificate) = ephemeral_tls()?;
     let report = machine.report_data(certificate, challenge)?;
     let quote =
         identity::quote(report).context("TDX quote required before serving Steam observations")?;
@@ -179,7 +207,9 @@ async fn main() -> Result<()> {
                 let (tls, machine) = (tls.clone(), Arc::clone(&machine));
                 tokio::spawn(async move {
                     let _permit = permit;
-                    let _ = timeout(Duration::from_secs(300), session(conn, &tls, &machine)).await;
+                    let roots = RootCertStore::mozilla();
+                    let run = session(conn, &tls, &machine, &roots, |_| now());
+                    let _ = timeout(Duration::from_secs(300), run).await;
                 });
             }
         }
@@ -192,7 +222,11 @@ async fn main() -> Result<()> {
 }
 
 #[cfg(test)]
+mod fork_tests;
+#[cfg(test)]
 mod observation_tests;
+#[cfg(test)]
+mod test_prover;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

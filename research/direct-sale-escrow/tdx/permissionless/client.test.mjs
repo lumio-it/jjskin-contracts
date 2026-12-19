@@ -236,68 +236,6 @@ test('registration matches the independent Rust journal and refuses a substitute
   );
 });
 
-test('the bridge checks the exact on-chain certificate before writing a private opening', async (t) => {
-  const { createServer } = await import('node:tls');
-  const { createHash, X509Certificate } = await import('node:crypto');
-  const { execFileSync } = await import('node:child_process');
-  const { once } = await import('node:events');
-  const { openObservation } = await import('./transport.mjs');
-  // Loopback only, fresh TLS material in process memory.
-  const pem = execFileSync(
-    'openssl',
-    [
-      'req',
-      '-x509',
-      '-newkey',
-      'rsa:2048',
-      '-nodes',
-      '-subj',
-      '/CN=offer.invalid',
-      '-days',
-      '1',
-      '-keyout',
-      '/dev/stdout',
-      '-out',
-      '/dev/stdout',
-    ],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
-  ).toString();
-  const cert = pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)[0];
-  const key = pem.replace(cert, '');
-  const digest = '0x' + createHash('sha256').update(new X509Certificate(cert).raw).digest('hex');
-  const writes = [];
-  const server = createServer({ key, cert }, (socket) => {
-    socket.on('error', () => {});
-    socket.write(Buffer.alloc(32, 0x91));
-    socket.on('data', (msg) => {
-      writes.push(msg);
-      socket.end(Buffer.from([0, 0, 0, 2, 123, 125]));
-    });
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  t.after(() => server.close());
-  const endpoint = { signer: b.signer, host: '127.0.0.1', port: server.address().port };
-  const action = { settle: funding.opening };
-  const chain = boot(b, readB);
-  const start = () => openObservation(chain, deployment, endpoint, readB.header, action);
-  await assert.rejects(start(), /certificate mismatch/);
-  assert.equal(writes.length, 0);
-  chain.calls.observers[0] = digest;
-  const stream = await start();
-  try {
-    assert.deepEqual(await stream.receipt(), {});
-    const payload = Buffer.concat(writes);
-    assert.equal(payload.readUInt16BE(), payload.length - 2);
-    const message = JSON.parse(payload.subarray(2));
-    assert.deepEqual(message.action, action);
-    assert.equal(message.anchor.timestamp, readB.timestamp);
-    assert.equal('0x' + Buffer.from(message.anchor.hash).toString('hex'), readB.hash);
-  } finally {
-    stream.close();
-  }
-});
-
 test('order amount is canonical uint96 and part of the recovered order identity', () => {
   const { intent, assetIds, sellerSteamId, buyerSteamId } = funding.opening;
   const sale = (units) =>

@@ -214,7 +214,11 @@ test('R7 migration reads the funded order, checks the independent target and req
 });
 test('R7 forwards the policy to the enrolled TLS endpoint before the first worker frame', async (t) => {
   const peer = await fixtureObserver(t);
-  const chain = snapshot({ ...a, cert: peer.cert }, readA);
+  const chain = snapshot(a, readA);
+  const open = () => openR7Observation(chain, release, { ...peer.endpoint, ...first }, pending);
+  // The fixture rejects even one request byte before we queue the expected order.
+  await assert.rejects(open(), /certificate mismatch/);
+  chain.reads.observers[0] = peer.cert;
   peer.expect(
     {
       hash: Array.from(hexToBytes(readA.hash)),
@@ -225,7 +229,7 @@ test('R7 forwards the policy to the enrolled TLS endpoint before the first worke
     funding,
     2,
   );
-  const channel = await openR7Observation(chain, release, { ...peer.endpoint, ...first }, pending);
+  const channel = await open();
   const { offer } = intent;
   const work = fixtureWorker({ role: 'buyer', offer }, { role: 'seller', offer });
   try {

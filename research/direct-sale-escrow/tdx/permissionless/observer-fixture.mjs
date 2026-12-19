@@ -1,8 +1,8 @@
-// Fork tests only. Exercise real TLS and framing with synthetic MPC messages.
+// Unit tests only. Exercise real TLS and framing with synthetic MPC messages.
 // Each observer uses a distinct temporary TLS certificate. No Steam or cloud access.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { randomBytes, X509Certificate } from 'node:crypto';
+import { X509Certificate } from 'node:crypto';
 import { EventEmitter, once } from 'node:events';
 import { createServer } from 'node:tls';
 import { sha256 } from 'viem';
@@ -31,15 +31,15 @@ export async function fixtureObserver(t) {
   const queue = [];
   const server = createServer({ cert, key: pem.replace(cert, '') }, (socket) => {
     socket.on('error', () => {});
-    const expected = queue.shift();
-    assert.ok(expected, 'Unexpected observer request');
-    const marker = randomBytes(32);
-    socket.write(marker);
+    let expected;
+    socket.write('R7TLSN01');
     let pending = Buffer.alloc(0);
     let round = -1;
     socket.on('data', (bytes) => {
       pending = Buffer.concat([pending, bytes]);
       if (round < 0) {
+        expected ??= queue.shift();
+        assert.ok(expected, 'Unexpected observer request');
         if (pending.length < 2 || pending.length < pending.readUInt16BE() + 2) return;
         assert.equal(pending.length, pending.readUInt16BE() + 2);
         const { action, anchor } = JSON.parse(pending.subarray(2));
@@ -51,7 +51,7 @@ export async function fixtureObserver(t) {
       }
       assert.deepEqual(pending, Buffer.from([round + 1]));
       pending = Buffer.alloc(0);
-      const response = Buffer.concat([Buffer.from([0x70 + round]), marker]);
+      const response = Buffer.from([0, 1, 0x70 + round, 0, 0]);
       if (++round < expected.rounds) return socket.write(response);
       const body = Buffer.from(JSON.stringify(expected.receipt));
       const length = Buffer.alloc(4);

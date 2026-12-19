@@ -1,19 +1,11 @@
-//! Shared transport. Each caller must check the disclosed request and response.
+//! Authenticate the Steam transcript. pending::read checks disclosure and request identity.
 use anyhow::{Context, Result, ensure};
-use futures_util::io::{AsyncReadExt, AsyncWriteExt};
 use serde_json::Value;
 use tlsn::{
-    Session,
-    config::{
-        prove::ProveConfig, prover::ProverConfig, tls::TlsClientConfig,
-        tls_commit::mpc::MpcTlsConfig, verifier::VerifierConfig,
-    },
-    connection::ServerName,
-    transcript::PartialTranscript,
-    verifier::VerifierCommitStart,
-    webpki::RootCertStore,
+    Session, config::verifier::VerifierConfig, transcript::PartialTranscript,
+    verifier::VerifierCommitStart, webpki::RootCertStore,
 };
-use tokio::{io, net::TcpStream};
+use tokio::io;
 use tokio_util::compat::TokioAsyncReadCompatExt;
 
 pub(super) trait Channel: io::AsyncRead + io::AsyncWrite + Unpin + Send + 'static {}
@@ -21,96 +13,7 @@ impl<S: io::AsyncRead + io::AsyncWrite + Unpin + Send + 'static> Channel for S {
 
 pub(super) const HOST: &str = "api.steampowered.com";
 pub(super) const MAX_SENT: usize = 2048;
-const MAX_RECV: usize = 8192;
-pub(super) const SUFFIX: &str = " HTTP/1.1\r\nHost: api.steampowered.com\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n";
-
-async fn connect_steam() -> Result<TcpStream> {
-    // Optional HTTP CONNECT tunnel via an operator's local proxy. TLS and
-    // server authentication still terminate in the MPC-TLS session.
-    let Ok(raw_port) = std::env::var("STEAM_LOOPBACK_PROXY_PORT") else {
-        return Ok(TcpStream::connect((HOST, 443)).await?);
-    };
-    let port = raw_port.parse::<u16>()?;
-    ensure!(port > 0);
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).await?;
-    stream.set_nodelay(true)?;
-    io::AsyncWriteExt::write_all(
-        &mut stream,
-        b"CONNECT api.steampowered.com:443 HTTP/1.1\r\nHost: api.steampowered.com:443\r\n\r\n",
-    )
-    .await?;
-    let mut head = Vec::new();
-    while !head.ends_with(b"\r\n\r\n") {
-        ensure!(head.len() < 4096);
-        head.push(io::AsyncReadExt::read_u8(&mut stream).await?);
-    }
-    ensure!(head.starts_with(b"HTTP/1.1 200 "));
-    Ok(stream)
-}
-
-pub(super) async fn prove<S: Channel>(
-    socket: S,
-    roots: RootCertStore,
-    request: String,
-    start: usize,
-) -> Result<S> {
-    prove_on(socket, roots, request, start, connect_steam()).await
-}
-
-pub(super) async fn prove_on<S: Channel, T: Channel>(
-    socket: S,
-    roots: RootCertStore,
-    request: String,
-    start: usize,
-    connect: impl Future<Output = Result<T>>,
-) -> Result<S> {
-    let mut session = Session::new(socket.compat());
-    let prover = session.new_prover(ProverConfig::builder().build()?)?;
-    let (driver, handle) = session.split();
-    let driver = tokio::spawn(driver);
-    let prover = prover
-        .commit(
-            MpcTlsConfig::builder()
-                .max_sent_data(MAX_SENT)
-                .max_sent_records(4)
-                .max_recv_data(MAX_RECV)
-                .max_recv_records_online(6)
-                .build()?,
-        )
-        .await?;
-
-    let server = connect.await?;
-
-    let config = TlsClientConfig::builder()
-        .server_name(ServerName::Dns(HOST.try_into()?))
-        .root_store(roots)
-        .build()?;
-    let (mut connection, future) = prover.connect(config, server.compat())?;
-    let task = tokio::spawn(future.into_future());
-
-    connection.write_all(request.as_bytes()).await?;
-
-    connection.read_to_end(&mut Vec::new()).await?;
-
-    connection.close().await?;
-    let mut prover = task.await??;
-    let transcript = prover.transcript();
-    let mut disclosure = ProveConfig::builder(transcript);
-    disclosure.server_identity();
-    if start == request.len() {
-        disclosure.reveal_sent(&(0..request.len()))?;
-    } else {
-        ensure!(request.ends_with(SUFFIX) && start < request.len() - SUFFIX.len());
-        disclosure.reveal_sent(&(0..start))?;
-        disclosure.reveal_sent(&(request.len() - SUFFIX.len()..transcript.sent().len()))?;
-    }
-    disclosure.reveal_recv(&(0..transcript.received().len()))?;
-
-    prover.prove(&disclosure.build()?).await?;
-    prover.close().await?;
-    handle.close();
-    Ok(driver.await??.into_inner())
-}
+pub(super) const MAX_RECV: usize = 8192;
 
 pub(super) fn decode(response: &[u8]) -> Result<Value> {
     let (head, body) = std::str::from_utf8(response)?

@@ -120,7 +120,7 @@ impl View {
             Some(3) => {
                 let end = time(&t["time_settlement"])?;
                 ensure!(end >= init && self.settlement.is_none_or(|s| s == end));
-                let kind = if started >= super::settlement_time(init, end)? {
+                let kind = if started >= end {
                     ResultKind::Delivered
                 } else {
                     ResultKind::Protected
@@ -201,7 +201,7 @@ impl Binding {
             ResultKind::Reversed => 3,
             ResultKind::Pending => return Ok((reply, None)),
             ResultKind::Protected => {
-                reply["recheckAt"] = json!(super::settlement_time(result.init, result.end)?);
+                reply["recheckAt"] = json!(result.end);
                 return Ok((reply, None));
             }
         };

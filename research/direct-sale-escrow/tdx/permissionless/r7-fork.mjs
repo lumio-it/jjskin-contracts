@@ -11,7 +11,6 @@ import {
   erc20Abi,
   getAddress,
   hashTypedData,
-  hexToBytes,
   keccak256,
   numberToHex,
   sha256,
@@ -21,7 +20,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { verifierVersion } from '../../extension/infrastructure/verifier-policy.ts';
 import { circleUSDC as usdc } from '../../extension/ethereum.mjs';
 import { localFork, mined } from '../replay/local-fork.mjs';
-import { expectedOrderId, restoreOpening, tradeAlias } from './orders.ts';
+import { expectedOrderId, restoreOpening } from './orders.ts';
 import {
   r7FundingCall,
   r7SettlementCall,
@@ -30,7 +29,7 @@ import {
   selectR7Observer,
 } from './r7-client.ts';
 import { openR7Observation } from './transport.mjs';
-import { fixtureObserver, fixtureWorker } from './observer-fixture.mjs';
+import { forkObserver, checkoutSource, steamResponses } from '../../test/fork-observer.mjs';
 import { anchor } from './fork-utils.mjs';
 import { refundBrowser } from './extension/browser.mjs';
 
@@ -61,7 +60,7 @@ async function browserWallet(browser, code, account) {
 
 test(
   'R7 browser signatures, pinning, migration and two alternative exits',
-  { timeout: 260000 },
+  { timeout: 480000 },
   async (t) => {
     const chain = await localFork(t);
     assert.match(chain.transport.url, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -134,16 +133,15 @@ test(
       B = verifierVersion(second);
     async function enroll(release) {
       const { guestId, workload } = release;
-      const peer = await fixtureObserver(t);
-      const node = wallet();
+      const peer = await forkObserver(t, verifier);
       const version = verifierVersion({ guestId, workload });
       await send(verifier, 'publish', [guestId, workload]);
       const boot = await anchor(chain);
-      const { cert } = peer;
+      const { cert, signer } = peer;
       const identity = sha256(
         encodePacked(
           ['string', 'uint256', 'address', 'address', 'bytes32'],
-          ['JJSKIN/TDX/register/v1', 1n, verifier, node.address, cert],
+          ['JJSKIN/TDX/register/v1', 1n, verifier, signer, cert],
         ),
       );
       const journal = concatHex([
@@ -153,128 +151,40 @@ test(
         numberToHex(boot.time, { size: 8 }),
       ]);
       const seal = concatHex(['0xe71e6620', guestId, sha256(journal), '0x' + '00'.repeat(192)]);
-      const signer = node.address;
       const registration = { signer, cert, header: boot.header, journal, seal };
       await assert.rejects(
         r7RegistrationCall(chain, release, { ...registration, cert: keccak256(cert) }),
         /Registration mismatch/,
       );
       await submit(await r7RegistrationCall(chain, release, registration));
-      const sign = async (block, epoch, statement) => {
-        const hash = keccak256(
-          encodePacked(
-            ['string', 'bytes32', 'uint64', 'uint256', 'address', 'bytes32', 'uint64', 'bytes32'],
-            [
-              'JJSKIN/TDX/observe/r7',
-              version,
-              epoch,
-              1n,
-              verifier,
-              block.hash,
-              BigInt(block.time),
-              statement,
-            ],
-          ),
-        );
-        return node.sign({ hash });
-      };
       const retire = async () => {
-        const hash = keccak256(
-          encodePacked(
-            ['string', 'uint256', 'address', 'address'],
-            ['JJSKIN/TDX/retire/v1', 1n, verifier, signer],
-          ),
-        );
-        await send(verifier, 'retire', [signer, await node.sign({ hash })]);
+        await send(verifier, 'retire', [signer, peer.retirement]);
         assert.equal(await read(verifier, 'active', version, signer), false);
       };
-      return { peer, signer, sign, version, release, retire };
+      return { peer, signer, release, retire };
     }
 
-    // Exercise real certificate pinning and R7 transport with synthetic MPC
-    // frames. The fixture checks every field of the initial request.
-    async function observe(node, block, epoch, request, receipt, roles) {
-      const { peer, release, version, signer } = node;
-      const action = request.terms
-        ? { pending: request.terms.intent }
-        : { settle: request.opening };
-      peer.expect(
-        {
-          hash: Array.from(hexToBytes(block.hash)),
-          timestamp: block.time,
-          policy: { version: Array.from(hexToBytes(version)), epoch: Number(epoch) },
-        },
-        action,
-        receipt,
-        roles.length,
-      );
-      const channel = await openR7Observation(
+    async function observe(node, block, request, delivery) {
+      const { peer, release, signer } = node;
+      const observer = await openR7Observation(
         chain,
         release,
         { ...peer.endpoint, header: block.header, signer },
         request,
       );
       try {
-        const work = fixtureWorker(...roles);
-        for (const { role, trade } of roles)
-          await work({
-            role,
-            offer: action.pending?.offer ?? action.settle.intent.offer,
-            trade,
-            forward: channel.forward,
-          });
-        return { receipt: await channel.receipt(), observer: channel };
+        for (const body of steamResponses(request, delivery)) {
+          await peer.prove(body, observer.forward);
+        }
+        return { receipt: await observer.receipt(), observer };
       } finally {
-        channel.close();
+        observer.close();
       }
     }
 
     const nodeA = await enroll(first);
     let checkout;
-    let pins;
     let browserSource;
-    function observerFixture(node, block, action, receipt) {
-      const { peer, version, signer } = node;
-      const { terms } = pins;
-      const { offer } = terms.intent;
-      const roles = action.settle ? ['buyer'] : ['buyer', 'seller'];
-      const items = terms.assetIds.map((assetid) => ({
-        appid: 730,
-        contextid: '2',
-        amount: '1',
-        assetid,
-      }));
-      const steps = roles.map((role) => {
-        const sent = role === 'buyer';
-        const account = sent ? terms.sellerSteamId : terms.buyerSteamId;
-        return {
-          role,
-          offer,
-          data: {
-            tradeofferid: offer,
-            accountid_other: Number(BigInt(account) - 76561197960265728n),
-            trade_offer_state: action.settle ? 6 : 2,
-            is_our_offer: sent,
-            expiration_time: terms.intent.deadline,
-            [sent ? 'items_to_receive' : 'items_to_give']: items,
-          },
-        };
-      });
-      peer.expect(
-        {
-          hash: Array.from(hexToBytes(block.hash)),
-          timestamp: block.time,
-          policy: { version: Array.from(hexToBytes(version)), epoch: 0 },
-        },
-        action,
-        receipt,
-        steps.length,
-      );
-      return {
-        source: { ...peer.endpoint, header: block.header, signer },
-        prove: fixtureWorker(...steps),
-      };
-    }
     async function fund(offer, assetIds, amount) {
       const block = await anchor(chain);
       const intent = {
@@ -300,15 +210,14 @@ test(
         observed: block.time,
         expiry: intent.deadline,
       };
-      const { order, statement } = restoreOpening(opening, first, orderId);
+      const { order } = restoreOpening(opening, first, orderId);
       assert.equal(await read(escrow, 'hashOrder', order), orderId);
       await assert.rejects(
         sellerSign('versionedQuote', escrow, order, B, first),
         /reviewed release/,
       );
-      const signature = await nodeA.sign(block, 0n, statement);
       if (offer === '1002') {
-        pins = {
+        const pins = {
           release: first,
           terms,
           orderId,
@@ -325,16 +234,7 @@ test(
           const fresh = await anchor(chain);
           reads.push(fresh.hash);
           last = { ...opening, started: fresh.time, observed: fresh.time };
-          const current = restoreOpening(last, first, orderId);
-          return observerFixture(
-            nodeA,
-            fresh,
-            { pending: intent },
-            {
-              opening: last,
-              signature: await nodeA.sign(fresh, 0n, current.statement),
-            },
-          );
+          return checkoutSource(nodeA, fresh, terms, false);
         };
         checkout = await refundBrowser(t, chain, pins, buyer, seller, async (phase, observe) =>
           observe(await browserSource(phase)),
@@ -347,17 +247,8 @@ test(
         );
         return { orderId, opening: last };
       }
-      const { receipt, observer } = await observe(
-        nodeA,
-        block,
-        0n,
-        { orderId, terms },
-        { opening, signature },
-        [
-          { role: 'buyer', offer },
-          { role: 'seller', offer },
-        ],
-      );
+      const { receipt, observer } = await observe(nodeA, block, { orderId, terms });
+      assert.deepEqual(receipt.opening, opening);
       const quote = await sellerSign('versionedQuote', escrow, order, A, first);
       await send(usdc, 'approve', [escrow, amount], buyer);
       await submit(await r7FundingCall(chain, first, orderId, receipt, quote, observer), buyer);
@@ -376,12 +267,9 @@ test(
     const nodeB = await enroll(second);
     assert.deepEqual(await read(escrow, 'policies', orderId), [A, 0n, 0n]);
     const before = await anchor(chain);
-    const old = await selectR7Observer(
-      chain,
-      first,
-      { signer: nodeA.signer, header: before.header },
-      original,
-    );
+    const stale = await observe(nodeA, before, original);
+    const staleStatement = await read(escrow, 'hashEvidence', orderId, stale.receipt.evidence);
+    await stale.observer.proof(staleStatement, stale.receipt.signature);
     const deadline = BigInt(before.time) + 3600n;
     const reviewed = await reviewMigration(chain, second, nodeB.signer, original, deadline);
     assert.equal(
@@ -426,9 +314,10 @@ test(
       }),
       /InvalidSignature/,
     );
-    const staleStatement = keccak256(orderId);
-    const staleSig = await nodeA.sign(before, 0n, staleStatement);
-    await assert.rejects(old.proof(staleStatement, staleSig), /policy changed/);
+    await assert.rejects(
+      stale.observer.proof(staleStatement, stale.receipt.signature),
+      /policy changed/,
+    );
     await chain.setNextBlockTimestamp({ timestamp: changed + 12n });
     await chain.mine({ blocks: 1 });
     const check = await anchor(chain);
@@ -437,68 +326,29 @@ test(
       /policy mismatch/,
     );
 
-    async function settle(node, round, funded, block, delivered) {
-      const { orderId, opening } = funded;
-      const { order } = restoreOpening(opening, node.release, orderId);
-      const evidence = {
-        offerId: order.offerId.toString(),
-        tradeId: delivered ? tradeAlias(opening, verifier, '99') : '0',
-        tradeStartedAt: delivered ? Number(changed) : 0,
-        requestStartedAt: block.time,
-        observedAt: block.time,
-        protectionEndsAt: delivered ? block.time : 0,
-        outcome: delivered ? 1 : 2,
-      };
-      const digest = await read(escrow, 'hashEvidence', orderId, evidence);
-      const signature = await node.sign(block, round, digest);
-      const outcome = delivered ? 'delivered' : 'failed';
-      const offer = opening.intent.offer;
-      const roles = delivered
-        ? [
-            { role: 'seller', offer },
-            { role: 'seller', offer, trade: '99' },
-          ]
-        : [{ role: 'buyer', offer }];
-      if (offer === '1002') {
-        const receipt = { evidence, signature, orderId, outcome, buyerView: true, items: 1 };
+    async function settle(node, funded, block, delivered) {
+      const delivery = delivered ? { init: Number(changed), end: block.time } : undefined;
+      const { receipt, observer } = await observe(node, block, funded, delivery);
+      assert.equal(receipt.outcome, delivered ? 'delivered' : 'failed');
+      const call = await r7SettlementCall(chain, node.release, funded, receipt, observer);
+      if (funded === sibling) {
         browserSource = async (phase) => {
           assert.equal(phase, 'cancelled');
-          return observerFixture(node, block, { settle: opening }, receipt);
+          return checkoutSource(node, block, funded.opening, true);
         };
-        const observer = await selectR7Observer(
-          chain,
-          node.release,
-          { signer: node.signer, header: block.header },
-          funded,
-        );
-        const call = await r7SettlementCall(chain, node.release, funded, receipt, observer);
         await checkout.settle(call);
-        await assert.rejects(
-          r7SettlementCall(chain, node.release, funded, receipt, observer),
-          /not funded/,
-        );
         t.diagnostic(
-          'Installed R7 extension, two profiles, exact approval, deposit, cancellation proof and finalized refund. Fork only.',
+          'Installed R7 extension, two profiles, TLSNotary, exact approval, deposit and finalized refund. Fork only.',
         );
-        return;
+      } else {
+        await submit(call);
       }
-      const { receipt, observer } = await observe(
-        node,
-        block,
-        round,
-        funded,
-        { evidence, signature, orderId, outcome },
-        roles,
-      );
-      const call = await r7SettlementCall(chain, node.release, funded, receipt, observer);
-      await submit(call);
       await assert.rejects(
         r7SettlementCall(chain, node.release, funded, receipt, observer),
         /not funded/,
       );
     }
-    // The live plan reserves a separate machine for refund after deposit finality.
-    // That is a new key for the existing version, never a migration.
+    // Replace the signing node without migrating the second order.
     await nodeA.retire();
     const replacement = await enroll(first);
     assert.notEqual(replacement.signer, nodeA.signer);
@@ -508,7 +358,7 @@ test(
       selectR7Observer(chain, first, { signer: nodeA.signer, header: fresh.header }, sibling),
       /Inactive R7 observer/,
     );
-    await settle(replacement, 0n, sibling, fresh, false);
+    await settle(replacement, sibling, fresh, false);
     assert.deepEqual(await read(escrow, 'policies', sibling.orderId), [A, 0n, 0n]);
     t.diagnostic('The buyer refunded through a replacement signer without a new seller signature.');
     t.diagnostic(
@@ -520,11 +370,28 @@ test(
     );
     const checkpoint = await chain.snapshot();
     for (const delivered of [false, true]) {
-      if (delivered) await chain.revert({ id: checkpoint });
+      if (delivered) {
+        await chain.revert({ id: checkpoint });
+        const protectedAt = await anchor(chain);
+        const end = Number(changed + 60n);
+        assert.ok(protectedAt.time < end);
+        const { receipt, observer } = await observe(nodeB, protectedAt, original, {
+          init: Number(changed),
+          end,
+        });
+        assert.equal(receipt.outcome, 'protected');
+        assert.equal(receipt.recheckAt, end);
+        assert.equal(receipt.signature, undefined);
+        await assert.rejects(r7SettlementCall(chain, nodeB.release, original, receipt, observer));
+        assert.deepEqual(await balances(), [otherAmount, units, 0n]);
+        t.diagnostic(
+          'Protected delivery stayed locked until the exact Steam settlement timestamp.',
+        );
+      }
       await chain.setNextBlockTimestamp({ timestamp: changed + 60n });
       await chain.mine({ blocks: 1 });
       const block = await anchor(chain);
-      await settle(nodeB, epoch, original, block, delivered);
+      await settle(nodeB, original, block, delivered);
       assert.deepEqual(
         await balances(),
         delivered ? [otherAmount, 0n, units] : [otherAmount + units, 0n, 0n],

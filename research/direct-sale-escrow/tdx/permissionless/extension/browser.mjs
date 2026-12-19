@@ -136,7 +136,7 @@ export async function refundBrowser(t, chain, config, buyer, seller, withObserve
     // Only capture real class art when explicitly recording. Keep CI offline.
     if (!process.env.R7_UI_DIR)
       await context.route('https://community.akamai.steamstatic.com/**', (route) => route.abort());
-    context.setDefaultTimeout(18000);
+    context.setDefaultTimeout(90_000);
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
     assert.match(worker.url(), /^chrome-extension:\/\/[a-p]{32}\/background\.js$/);
     assert.equal(new URL(worker.url()).hostname, bridge.origin.slice('chrome-extension://'.length));
@@ -200,7 +200,10 @@ export async function refundBrowser(t, chain, config, buyer, seller, withObserve
 
     assert.equal(await page.locator('input[type=file]').count(), 0);
     page.on('download', () => downloads++);
-    page.on('requestfailed', (req) => t.diagnostic('Request failed ' + req.failure()?.errorText));
+    page.on('requestfailed', (req) => {
+      if (req.resourceType() !== 'image')
+        t.diagnostic('Request failed ' + req.failure()?.errorText);
+    });
     page.on('pageerror', (error) => t.diagnostic('Review error ' + error.name));
     if (role === 'seller') await page.setViewportSize({ width: 390, height: 850 });
     await click(page, 'Connect MetaMask');
