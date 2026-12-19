@@ -1,11 +1,8 @@
 //! Dedicated raw-TDX observer. No ROFL secrets, allowlisted clients or JSON outcome API.
 mod identity;
 mod orders;
-#[path = "../../../testnet/pending.rs"]
 mod pending;
-#[path = "../../../testnet/settlement.rs"]
 mod settlement;
-#[path = "../../../../script/steam_tls.rs"]
 #[allow(dead_code)]
 mod steam_tls;
 
@@ -195,10 +192,8 @@ async fn main() -> Result<()> {
 }
 
 #[cfg(test)]
-#[path = "../../../testnet/observation-tests.rs"]
 mod observation_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-#[path = "../../../testnet/transcript-tests.rs"]
 mod transcript_tests;
